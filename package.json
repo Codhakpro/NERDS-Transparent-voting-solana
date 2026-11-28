@@ -14,7 +14,9 @@
     "test:e2e": "tsx scripts/e2e-test.ts",
     "setup:devnet": "tsx scripts/setup-devnet.ts",
     "check:balance": "tsx scripts/check-balance.ts",
-    "token:voting": "tsx scripts/token-voting.ts"
+    "token:voting": "tsx scripts/token-voting.ts",
+    "verify": "tsx scripts/verify-election.ts",
+    "test:verify": "node --import tsx --test scripts/verify-election.test.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

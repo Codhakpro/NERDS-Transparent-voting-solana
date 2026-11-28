@@ -14,7 +14,7 @@ Status: Draft v2 | updated 2026-11-28 | hackathon runs 27-29 Nov 2026 | current 
 ### Must-have for the demo
 - Explorer link next to results
 - Public GitHub repo
-- "Lock list" button and published eligible voter count
+- Scheduled registration close freezes and publishes eligible voter count
 - Rejected double vote shown live
 - Slide on how disputes are handled
 - Backup demo video in case of Wi-Fi or devnet problems
@@ -24,8 +24,8 @@ Multisig, zero-knowledge credentials, accessibility features, supervised voting 
 
 ## 2. Demo script
 1. Create election, add 2-3 candidates, add test voters (fake accounts only, never real student data).
-2. Lock the list; show the published eligible count.
-3. Open voting; 3 voters vote; tally moves live.
+2. Wait for registration to close and on-chain setup to finish; show the published eligible count.
+3. During the scheduled voting window, 3 voters vote; tally moves live.
 4. Same voter tries again; it is rejected.
 5. Open the Solana Explorer from the results page to show the raw numbers.
 
@@ -123,26 +123,24 @@ Tasks 1-8, 12-14 and 16-20 are the demo. Tasks 9-11 can be simplified. Task 15 a
 10. **Submit early.** Confirm the exact deadline and time zone now.
 
 ### 8.3 Manual end-to-end test (curl)
-Replace `<ADMIN_API_TOKEN>` and `<ID>`. On Windows PowerShell use `curl.exe`. Put request bodies in small files to avoid quoting problems. Do not paste your real token into any AI chat.
+Replace `<ADMIN_API_TOKEN>` and `<ID>`. On Windows PowerShell use `curl.exe`. Put request bodies in small files to avoid quoting problems. Do not paste your real token into any AI chat. The request times below must be strict UTC ISO timestamps; in demo mode each registration and voting window must be at least one minute, and in normal mode each must be at least one hour.
 
 Files to create:
-- `create.json`: {"name":"Demo Election","candidates":["Alice","Bob"]}
-- `voters.csv`: first line `email`, then `v1@test.example`, `v2@test.example`, `v3@test.example` (one per line)
+- `create.json`: `{"name":"Demo Election","candidates":["Alice","Bob"],"registrationOpensAt":"<UTC>","registrationClosesAt":"<UTC>","votingOpensAt":"<UTC>","votingClosesAt":"<UTC>","tallyVisibility":"live"}`
+- `voters.csv`: first line `email`, then five fake addresses such as `v1@example.test` through `v5@example.test` (one per line)
 
 Steps (backend running with `npm run backend`):
-1. Create: `curl -X POST http://localhost:3001/api/elections -H "Authorization: Bearer <ADMIN_API_TOKEN>" -H "Content-Type: application/json" -d @create.json` and note the `id`.
-2. Upload: `curl -X POST http://localhost:3001/api/elections/<ID>/voters -H "Authorization: Bearer <ADMIN_API_TOKEN>" -H "Content-Type: text/csv" --data-binary @voters.csv`
-3. Lock (slow, on-chain): `curl -X POST http://localhost:3001/api/elections/<ID>/lock -H "Authorization: Bearer <ADMIN_API_TOKEN>"`
-4. Request code: POST `/api/elections/<ID>/verification-codes` with `{"email":"v1@test.example"}`; read the 6-digit code in the backend console.
-5. Verify: POST `/api/elections/<ID>/verify` with `{"email":"v1@test.example","code":"<CODE>"}`; copy `verificationToken`.
-6. Vote: POST `/api/elections/<ID>/vote` with `{"verificationToken":"<TOKEN>","candidate":"Alice"}`; open the returned explorer link.
-7. Repeat steps 4-5 for the same email: the voter is refused at verification because they already voted.
-8. Results: `curl http://localhost:3001/api/elections/<ID>/results`
+1. Create the election with its four increasing UTC schedule instants and tally setting; note the returned `id`.
+2. During the registration window, upload the five fake voters with the CSV command above. Do not use real voter addresses.
+3. Wait for registration close. The backend freezes the list and starts on-chain setup automatically; poll `GET /api/elections/<ID>` until `setupStatus` is `complete` and status is `voting`.
+4. During voting, request a code, verify it, and vote. `DEMO_MODE=true` returns a clearly labelled demo code; non-demo mode uses the configured email provider.
+5. Confirm the results endpoint and attempt a second vote from the same voter. Live results are visible during voting; `after_close` results remain hidden until the scheduled close.
+6. If testing an extension, POST `/api/elections/<ID>/extensions` with a later `votingClosesAt` UTC timestamp and a reason before the current deadline. Maximum three extensions and 72 total added hours.
 
-Rate limits to remember: 3 code requests and 5 verification attempts per voter per 15 minutes, 5 lock calls per 15 minutes. Only one election exists at a time; a 409 on create means state files need resetting.
+The lifecycle scheduler runs every 15 seconds. The five-voter manual flow writes setup and vote transactions to devnet. `npm run test:e2e` also writes to devnet and must not be used as a local-only test.
 
 ### 8.4 Demo-day notes
 - The repeat-vote refusal appears at verification (the voter is already marked as voted); the token transfer would also fail because the voter holds 0 tokens.
 - Show the backend terminal for the demo code unless DEMO_MODE is approved and built.
-- Keep to 5-10 fake voters and show a loading state while locking.
+- Keep to 5-10 fake voters and show a loading state while automatic on-chain setup runs.
 - Say the honest limits out loud: backend is a trust point, votes are pseudonymous, devnet prototype with fake data.

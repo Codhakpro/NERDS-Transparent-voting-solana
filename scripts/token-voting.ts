@@ -9,11 +9,19 @@ import {
   setAuthority,
   transfer,
 } from '@solana/spl-token';
-import { Connection, Keypair, PublicKey, clusterApiUrl } from '@solana/web3.js';
+import {
+  Connection,
+  Keypair,
+  PublicKey,
+  Transaction,
+  clusterApiUrl,
+  sendAndConfirmTransaction,
+} from '@solana/web3.js';
 import { createHmac } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import 'dotenv/config';
+import { createPublicMemoInstruction, hashFinalTally } from './public-log.js';
 
 type Candidate = {
   name: string;
@@ -30,7 +38,10 @@ type VotingState = {
   setupComplete: boolean;
 };
 
-const STATE_PATH = path.resolve(process.cwd(), '.solana', 'token-voting-state.json');
+const STATE_PATH = path.resolve(
+  process.env.TOKEN_VOTING_STATE_PATH ||
+    path.join(process.cwd(), '.solana', 'token-voting-state.json')
+);
 const RPC_URL = process.env.SOLANA_RPC_URL || clusterApiUrl('devnet');
 const EXPLORER = 'https://explorer.solana.com';
 const DEVNET_GENESIS_HASH = 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG';
@@ -145,6 +156,16 @@ function validateFakeVoterIds(ids: string[]): void {
   }
 }
 
+function printSetupReady(state: VotingState, supply: bigint): void {
+  console.log(`Election "${state.electionName}" is ready on devnet.`);
+  console.log(`Eligible voters: ${state.eligibleVoterCount}; total supply: ${supply.toString()}`);
+  console.log(`Mint: ${explorerAddress(state.mintAddress)}`);
+  console.log('Mint authority revoked; candidate accounts:');
+  for (const candidate of state.candidates) {
+    console.log(`  ${candidate.name}: ${explorerAddress(candidate.tokenAccount)}`);
+  }
+}
+
 async function setup(options: Record<string, string>): Promise<void> {
   const electionName = options.name?.trim();
   if (!electionName) {
@@ -163,9 +184,6 @@ async function setup(options: Record<string, string>): Promise<void> {
   let state: VotingState;
 
   if (priorState) {
-    if (priorState.setupComplete) {
-      throw new Error('A token election is already set up. This script supports one election per local state.');
-    }
     const expectedCommitments = voterIds
       .map((id) => commitment(hmacSecret, priorState.mintAddress, id.toLocaleLowerCase('en-US')))
       .sort();
@@ -178,6 +196,24 @@ async function setup(options: Record<string, string>): Promise<void> {
       throw new Error('An incomplete setup exists; resume it with the same name, candidates, and fake voter IDs.');
     }
     state = priorState;
+    if (priorState.setupComplete) {
+      if (!priorState.mintAuthorityRevoked) {
+        throw new Error('Saved completed setup has inconsistent mint-authority state.');
+      }
+      const completedMint = await getMint(connection, new PublicKey(state.mintAddress));
+      if (
+        completedMint.mintAuthority !== null ||
+        completedMint.supply !== BigInt(state.eligibleVoterCount)
+      ) {
+        throw new Error('Saved completed setup does not match the on-chain mint.');
+      }
+      for (const candidate of state.candidates) {
+        if (!candidate.tokenAccount) throw new Error('Saved completed setup is missing a candidate token account.');
+        await getAccount(connection, new PublicKey(candidate.tokenAccount));
+      }
+      printSetupReady(state, completedMint.supply);
+      return;
+    }
   } else {
     const mint = await createMint(connection, relayer, relayer.publicKey, null, 0);
     state = {
@@ -198,6 +234,32 @@ async function setup(options: Record<string, string>): Promise<void> {
   const mint = new PublicKey(state.mintAddress);
   const savedMint = await getMint(connection, mint);
   if (!savedMint.mintAuthority?.equals(relayer.publicKey)) {
+    if (savedMint.mintAuthority === null && savedMint.supply === BigInt(state.eligibleVoterCount)) {
+      for (const candidate of state.candidates) {
+        if (!candidate.tokenAccount) {
+          throw new Error('Mint authority is revoked but a candidate account is missing; setup cannot be recovered safely.');
+        }
+        await getAccount(connection, new PublicKey(candidate.tokenAccount));
+      }
+      for (const voterId of voterIds) {
+        const owner = deriveOwner(
+          hmacSecret,
+          state.mintAddress,
+          'voter',
+          voterId.toLocaleLowerCase('en-US')
+        );
+        const address = await getAssociatedTokenAddress(mint, owner.publicKey);
+        const account = await getAccount(connection, address);
+        if (account.amount !== 1n) {
+          throw new Error('Mint authority is revoked but a voter account is not funded exactly once; setup cannot be recovered safely.');
+        }
+      }
+      state.mintAuthorityRevoked = true;
+      state.setupComplete = true;
+      saveState(state);
+      printSetupReady(state, savedMint.supply);
+      return;
+    }
     throw new Error('Relayer is not the mint authority; cannot safely finish setup.');
   }
 
@@ -253,13 +315,7 @@ async function setup(options: Record<string, string>): Promise<void> {
   state.setupComplete = true;
   saveState(state);
 
-  console.log(`Election "${state.electionName}" is ready on devnet.`);
-  console.log(`Eligible voters: ${state.eligibleVoterCount}; total supply: ${updatedMint.supply.toString()}`);
-  console.log(`Mint: ${explorerAddress(state.mintAddress)}`);
-  console.log('Mint authority revoked; candidate accounts:');
-  for (const candidate of state.candidates) {
-    console.log(`  ${candidate.name}: ${explorerAddress(candidate.tokenAccount)}`);
-  }
+  printSetupReady(state, updatedMint.supply);
 }
 
 async function castVote(options: Record<string, string>): Promise<void> {
@@ -334,12 +390,81 @@ async function showTally(): Promise<void> {
   console.log(`Votes recorded: ${totalVotes.toString()}`);
 }
 
+async function submitPublicMemo(options: Record<string, string>): Promise<void> {
+  const encodedInput = options.payload;
+  if (!encodedInput || !/^[A-Za-z0-9_-]+$/.test(encodedInput)) {
+    throw new Error('Provide --payload as base64url-encoded JSON.');
+  }
+  const decoded = Buffer.from(encodedInput, 'base64url');
+  if (decoded.toString('base64url') !== encodedInput) {
+    throw new Error('Memo payload encoding is invalid.');
+  }
+  let payload: Record<string, unknown>;
+  try {
+    payload = JSON.parse(decoded.toString('utf8')) as Record<string, unknown>;
+  } catch {
+    throw new Error('Memo payload must be valid JSON.');
+  }
+  if (
+    typeof payload.eventId !== 'string' ||
+    !['election_created', 'registration_closed', 'extension', 'voting_closed'].includes(
+      String(payload.eventType)
+    )
+  ) {
+    throw new Error('Memo payload has an invalid public event identity.');
+  }
+  if (JSON.stringify(payload).includes('@')) {
+    throw new Error('Public memo payloads must not contain email addresses or raw voter data.');
+  }
+
+  if (payload.eventType === 'voting_closed') {
+    const state = loadState();
+    if (!state.setupComplete || !state.mintAuthorityRevoked) {
+      throw new Error('Completed token setup is required to log final results.');
+    }
+    const { relayer } = getSecrets();
+    const connection = await connectToDevnet();
+    const mint = await getMint(connection, new PublicKey(state.mintAddress));
+    if (mint.mintAuthority !== null || mint.supply !== BigInt(state.eligibleVoterCount)) {
+      throw new Error('On-chain supply or mint-authority check failed for the final tally.');
+    }
+    const tally = [];
+    for (const candidate of state.candidates) {
+      const account = await getAccount(connection, new PublicKey(candidate.tokenAccount));
+      tally.push({ tokenAccount: candidate.tokenAccount, votes: account.amount.toString() });
+    }
+    payload = {
+      ...payload,
+      tallyHash: hashFinalTally(tally),
+    };
+    const { instruction, encoded } = createPublicMemoInstruction(payload);
+    const transaction = new Transaction().add(instruction);
+    const signature = await sendAndConfirmTransaction(connection, transaction, [relayer], {
+      commitment: 'confirmed',
+    });
+    console.log(`Memo payload: ${encoded}`);
+    console.log(`Memo transaction: ${EXPLORER}/tx/${signature}?cluster=devnet`);
+    return;
+  }
+
+  const { instruction, encoded } = createPublicMemoInstruction(payload);
+  const { relayer } = getSecrets();
+  const connection = await connectToDevnet();
+  const transaction = new Transaction().add(instruction);
+  const signature = await sendAndConfirmTransaction(connection, transaction, [relayer], {
+    commitment: 'confirmed',
+  });
+  console.log(`Memo payload: ${encoded}`);
+  console.log(`Memo transaction: ${EXPLORER}/tx/${signature}?cluster=devnet`);
+}
+
 function printHelp(): void {
   console.log(`Token voting scripts (devnet only)
 
   npm run token:voting -- setup --name "Demo Election" --candidates "Alice,Bob" --voters "fake-1,fake-2,fake-3"
   npm run token:voting -- vote --voter fake-1 --candidate Alice
   npm run token:voting -- tally
+  npm run token:voting -- memo --payload <base64url-json>
 
 Use fake voter IDs only. RELAYER_SECRET_KEY and VOTER_HMAC_SECRET must be set in the local .env.
 State is stored in the gitignored .solana/token-voting-state.json file.`);
@@ -358,6 +483,8 @@ async function main(): Promise<void> {
     await castVote(options);
   } else if (command === 'tally') {
     await showTally();
+  } else if (command === 'memo') {
+    await submitPublicMemo(options);
   } else {
     throw new Error(`Unknown command "${command}". Run with help for usage.`);
   }

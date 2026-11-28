@@ -114,14 +114,14 @@ Sections 1-8 describe the original Anchor and Postgres design. The build follows
 | Anchor program, voter-record PDAs | No custom program; SPL token mint (0 decimals) and token accounts |
 | Postgres | Gitignored JSON files in `.solana/` (`backend-state.json`, `token-voting-state.json`) |
 | Browser creates a temporary keypair | Backend derives each voter's key from VOTER_HMAC_SECRET; voters never hold keys |
-| Statuses: draft, list locked, open, closed | Statuses: draft, locking, open (no closed or cancelled yet) |
+| Original manual statuses | Scheduled statuses: registration, registration_closed, voting, closed, cancelled |
 
 ### Components
 | Component | Detail |
 |---|---|
-| Frontend | Vite + React 19 + Tailwind, dev port 3000. `src/App.tsx` is currently an empty stub. |
-| Backend | `server.ts`, Express, port 3001 (override with PORT). Elections and voter statuses persist to `.solana/backend-state.json`; one-time codes, vote sessions and rate-limit counters are in memory and reset on restart. |
-| Token CLI | `scripts/token-voting.ts` with `setup`, `vote`, `tally`. The backend runs it as a child process (via tsx) for lock and vote. |
+| Frontend | Vite + React 19 + Tailwind, dev port 3000. `src/App.tsx` serves `/admin`, `/vote`, and `/results`. Schedule times display in Africa/Lagos. |
+| Backend | `server.ts`, Express, port 3001 (override with PORT). Elections and frozen voter snapshots persist to `.solana/backend-state.json`; one-time codes, vote sessions and rate-limit counters are in memory and reset on restart. A 15-second clock scheduler advances lifecycle state and retries setup. |
+| Token CLI | `scripts/token-voting.ts` with `setup`, `vote`, `tally`. Setup is automatically started after registration closes and safely recognizes a matching completed setup after restart. |
 | Libraries | @solana/web3.js 1.99.x, @solana/spl-token 0.4.x, express, dotenv |
 | Network | Devnet only; RPC genesis hash is checked before any chain operation |
 
@@ -132,31 +132,32 @@ SOLANA_CLUSTER (must be `devnet`), SOLANA_RPC_URL, DEVNET_WALLET_ADDRESS, RELAYE
 | Method and path | Auth | Purpose |
 |---|---|---|
 | GET /health | none | Health check |
-| POST /elections | admin | Create election (name, 2-20 candidates); one election at a time |
-| POST /elections/:id/voters | admin | Upload CSV (`text/csv`, header `email`); stored as keyed hashes |
-| POST /elections/:id/lock | admin | On-chain setup: mint, candidate and voter token accounts, 1 token per voter, revoke mint authority; slow for large lists |
+| POST /elections | admin | Create election (name, candidates, four strict UTC schedule times, tally visibility); one election at a time |
+| POST /elections/:id/voters | admin | Upload CSV (`text/csv`, header `email`) during registration; stored as keyed hashes |
+| POST /elections/:id/extensions | admin | Extend voting deadline with reason, at most 3 times and 72 total added hours |
 | GET /elections/:id | none | Public election info and eligible count |
 | POST /elections/:id/verification-codes | none (rate limited) | Request a one-time code (demo: printed in server console) |
 | POST /elections/:id/verify | none (rate limited) | Exchange email and code for a single-use vote token |
 | POST /elections/:id/vote | vote token | Transfer the voter's 1 token to the chosen candidate; returns explorer link |
-| GET /elections/:id/results | none | Reads chain; checks supply equals eligible count and mint authority is revoked |
+| GET /elections/:id/results | none | Reads chain; checks supply equals frozen eligible count and mint authority is revoked; honors live/hidden setting |
 
 ### Flow as built
-1. Admin creates election and uploads the voter CSV; emails are normalised and stored only as HMAC hashes.
-2. Lock: the backend spawns the token CLI. It creates the mint, candidate token accounts, one token account per voter (owner key derived from the secret), mints exactly 1 token each, checks supply, then permanently disables minting.
-3. Voter requests a code, verifies, and receives a single-use vote token (valid 10 minutes).
-4. Vote: the backend marks the voter as `voting`, spawns the CLI to transfer the token to the candidate account, then marks `voted`. On failure the voter returns to `eligible`.
-5. Results are read from the chain and cross-checked against the saved election.
+1. Admin creates an election with fixed registration/voting windows and a live or after-close tally setting; times are validated in UTC.
+2. During registration, voter emails are normalised and stored only as HMAC hashes. Registration close freezes the hash list and candidates; an empty list auto-cancels.
+3. The 15-second scheduler launches on-chain setup after registration close and retries incomplete setup after failure or process restart.
+4. Voter requests a code only during scheduled voting, verifies, and receives a single-use vote token (valid 10 minutes).
+5. Vote: the backend marks the voter as `voting`, spawns the CLI to transfer the token, then marks `voted`. On failure the voter returns to `eligible`.
+6. Results are read from the chain and cross-checked against the frozen election; hidden tallies are exposed only after scheduled close.
 
 ### Safeguards in place
 Constant-time admin token check, per-IP and per-voter rate limits, hashed and expiring one-time codes with attempt limits, single-use vote sessions, no raw emails stored or logged, no voter-to-transaction mapping stored, CSV validation, devnet-only guard, state files with owner-only permissions.
 
 ### Limits and gotchas found in review
-- Lock fails ("already set up") if the CLI `setup` was run earlier and the state file still exists. There is no reset command; rehearsals need both `.solana` state files deleted.
+- Elections persisted under the old manual lifecycle require stopping the backend and explicitly running `npm run reset:demo`; on-chain accounts are not removed.
 - The voter list is passed to the CLI as a command-line argument, so very large lists will hit OS length limits.
 - Setup sends transactions one voter at a time and each vote starts a new process, so keep the demo to 5-10 voters. The public devnet RPC may rate-limit; a free RPC key (kept in `.env`) helps.
 - CORS only allows http://localhost:3000. A deployed demo needs a different origin or the backend serving the built frontend.
 - Per-IP limits use `req.ip`; behind a proxy this needs `trust proxy` configured.
-- A crash while a voter is in `voting` leaves that voter stuck in that status.
+- A crash while a voter is in `voting` can leave that voter stuck in that status; recovery for ambiguous in-flight vote transactions remains unresolved.
 - The admin token must never be placed in frontend build variables; the admin page should take it at runtime and keep it in memory only.
 - The keyed-hash secret doubles as the voter key root (see PRD section 11).

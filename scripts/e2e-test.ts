@@ -18,10 +18,12 @@ const tokenStatePath = path.join(rootPath, '.solana', 'token-voting-state.json')
 const tsxCliPath = createRequire(import.meta.url).resolve('tsx/cli');
 const fakeEmailDomain = 'example.test';
 const requestTimeoutMs = 180_000;
+const minuteMs = 60_000;
+const setupBufferMs = 10 * minuteMs;
+const votingWindowMs = 5 * minuteMs;
 
 let server: ChildProcessByStdio<null, Readable, Readable> | undefined;
 let isolatedStatePath: string | undefined;
-const printedOtpCodes: string[] = [];
 let failed = false;
 let baseUrl = '';
 let electionId = '';
@@ -85,19 +87,6 @@ async function getAvailablePort(): Promise<number> {
   return address.port;
 }
 
-function watchServerOutput(stream: NodeJS.ReadableStream): void {
-  stream.setEncoding('utf8');
-  let pending = '';
-  stream.on('data', (chunk: string) => {
-    const lines = `${pending}${chunk}`.split(/\r?\n/);
-    pending = lines.pop() || '';
-    for (const line of lines) {
-      const match = line.match(/\[demo-otp\]\s+voter=[a-f0-9]+\s+code=(\d{6})/);
-      if (match) printedOtpCodes.push(match[1]);
-    }
-  });
-}
-
 async function startBackend(): Promise<void> {
   const port = await getAvailablePort();
   isolatedStatePath = path.join(os.tmpdir(), `voting-e2e-${randomUUID()}.json`);
@@ -108,13 +97,14 @@ async function startBackend(): Promise<void> {
       ...process.env,
       PORT: String(port),
       BACKEND_STATE_PATH: isolatedStatePath,
+      DEMO_MODE: 'true',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
   });
   const child = server;
-  watchServerOutput(child.stdout);
-  watchServerOutput(child.stderr);
+  child.stdout.resume();
+  child.stderr.resume();
   baseUrl = `http://127.0.0.1:${port}`;
 
   try {
@@ -188,23 +178,32 @@ async function requestJson(
   return { response, body };
 }
 
-async function waitForOneTimeCode(): Promise<string> {
+async function waitForTime(timestamp: string): Promise<void> {
+  const delay = Date.parse(timestamp) - Date.now();
+  if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay));
+}
+
+async function waitForVotingReady(): Promise<void> {
   const startTime = Date.now();
-  while (Date.now() - startTime < 15_000) {
-    const code = printedOtpCodes.shift();
-    if (code) return code;
+  while (Date.now() - startTime < 15 * minuteMs) {
     if (server?.exitCode !== null && server?.exitCode !== undefined) {
-      throw new Error('Backend exited before printing a verification code.');
+      throw new Error('Backend exited before voting opened.');
     }
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    const { response, body } = await requestJson(`/api/elections/${electionId}`);
+    if (response.ok && body.status === 'voting' && body.setupStatus === 'complete') return;
+    await new Promise((resolve) => setTimeout(resolve, 5_000));
   }
-  throw new Error('Timed out waiting for the server verification code.');
+  throw new Error('Timed out waiting for scheduled voting and on-chain setup.');
 }
 
 async function main(): Promise<void> {
   const runId = randomUUID().replaceAll('-', '').slice(0, 12);
-  const voterEmails = [1, 2, 3].map((number) => `e2e-${runId}-voter${number}@${fakeEmailDomain}`);
+  const voterEmails = [1, 2, 3, 4, 5].map((number) => `e2e-${runId}-voter${number}@${fakeEmailDomain}`);
   const adminToken = process.env.ADMIN_API_TOKEN || '';
+  const registrationOpensAt = new Date(Math.ceil(Date.now() / minuteMs) * minuteMs).toISOString();
+  const registrationClosesAt = new Date(Date.parse(registrationOpensAt) + minuteMs).toISOString();
+  const votingOpensAt = new Date(Date.parse(registrationClosesAt) + setupBufferMs).toISOString();
+  const votingClosesAt = new Date(Date.parse(votingOpensAt) + votingWindowMs).toISOString();
   const adminHeaders = {
     authorization: `Bearer ${adminToken}`,
     'content-type': 'application/json',
@@ -228,7 +227,15 @@ async function main(): Promise<void> {
     const { response, body } = await requestJson('/api/elections', {
       method: 'POST',
       headers: adminHeaders,
-      body: JSON.stringify({ name: `E2E Demo ${runId}`, candidates: ['Candidate A', 'Candidate B'] }),
+      body: JSON.stringify({
+        name: `E2E Demo ${runId}`,
+        candidates: ['Candidate A', 'Candidate B'],
+        registrationOpensAt,
+        registrationClosesAt,
+        votingOpensAt,
+        votingClosesAt,
+        tallyVisibility: 'live',
+      }),
     });
     if (response.status !== 201 || typeof body.id !== 'string') {
       throw new Error('Election creation failed.');
@@ -236,7 +243,8 @@ async function main(): Promise<void> {
     electionId = body.id;
   });
 
-  await runStep('Upload three fake voters', async () => {
+  await runStep('Upload five fake voters during registration', async () => {
+    await waitForTime(registrationOpensAt);
     const csv = `email\r\n${voterEmails.join('\r\n')}\r\n`;
     const { response, body } = await requestJson(
       `/api/elections/${electionId}/voters`,
@@ -254,19 +262,16 @@ async function main(): Promise<void> {
     }
   });
 
-  await runStep('Lock the voter list on devnet', async () => {
-    const { response, body } = await requestJson(
-      `/api/elections/${electionId}/lock`,
-      { method: 'POST', headers: adminHeaders },
-      requestTimeoutMs
-    );
-    if (response.status !== 200 || body.status !== 'open' || body.eligibleVoterCount !== 3) {
-      throw new Error('Voter-list lock failed.');
+  await runStep('Freeze voters and complete scheduled on-chain setup', async () => {
+    await waitForVotingReady();
+    const { response, body } = await requestJson(`/api/elections/${electionId}`);
+    if (response.status !== 200 || body.eligibleVoterCount !== voterEmails.length) {
+      throw new Error('Scheduled voter-list freeze failed.');
     }
   });
 
   await runStep('Request a one-time code for fake voter 1', async () => {
-    const { response } = await requestJson(`/api/elections/${electionId}/verification-codes`, {
+    const { response, body } = await requestJson(`/api/elections/${electionId}/verification-codes`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ email: voterEmails[0] }),
@@ -274,10 +279,11 @@ async function main(): Promise<void> {
     if (response.status !== 202) {
       throw new Error('Verification-code request failed.');
     }
+    verificationCode = typeof body.demoCode === 'string' ? body.demoCode : undefined;
   });
 
-  await runStep('Read the one-time code from backend output without displaying it', async () => {
-    verificationCode = await waitForOneTimeCode();
+  await runStep('Receive the local demo-only code', async () => {
+    requireValue(verificationCode, 'Demo verification code');
   });
 
   await runStep('Verify fake voter 1', async () => {
@@ -306,18 +312,14 @@ async function main(): Promise<void> {
     console.log(`Explorer: ${explorerUrl}`);
   });
 
-  await runStep('Requesting another code for the voted voter does not issue one', async () => {
-    const { response } = await requestJson(`/api/elections/${electionId}/verification-codes`, {
+  await runStep('Show the demo already-voted message without issuing another code', async () => {
+    const { response, body } = await requestJson(`/api/elections/${electionId}/verification-codes`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ email: voterEmails[0] }),
     });
-    if (response.status !== 202) {
-      throw new Error('Repeat verification request did not return the generic response.');
-    }
-    await new Promise((resolve) => setTimeout(resolve, 1_000));
-    if (printedOtpCodes.length > 0) {
-      throw new Error('Backend issued another code for a voter who already voted.');
+    if (response.status !== 409 || typeof body.error !== 'string' || !body.error.includes('already voted')) {
+      throw new Error('Repeat verification request did not return the demo already-voted message.');
     }
   });
 
@@ -337,8 +339,8 @@ async function main(): Promise<void> {
     const results = body.results;
     if (
       response.status !== 200 ||
-      body.eligibleVoterCount !== 3 ||
-      body.totalSupply !== '3' ||
+      body.eligibleVoterCount !== voterEmails.length ||
+      body.totalSupply !== String(voterEmails.length) ||
       typeof body.mintExplorerUrl !== 'string' ||
       !Array.isArray(results)
     ) {

@@ -1468,6 +1468,747 @@
         "Record the backup demo video after the UI dry run passes."
       ],
       "notes": "npm run lint and npm run build passed. Isolated API tests verified GET /current (including 404), restored-election response, and demo-only already-voted messaging. A read-only devnet RPC proxy test confirmed failed result checks were not cached, successful results were reused within five seconds, and refreshed after expiry. No devnet write transactions were sent."
+    },
+    {
+      "session_id": "session_017",
+      "timestamp": "2026-11-28T13:58:38Z",
+      "ai_agent": "GitHub Copilot",
+      "current_phase": "Voter progress and feedback (Task 1A)",
+      "progress": {
+        "completed": [
+          "In DEMO_MODE, code requests now return clear messages for an already-voted voter, an email not on the eligible list, and an election that is not open; non-demo responses remain generic and unchanged",
+          "Added sessionStorage progress for voter email, current step, selected candidate, and saved-at time, with 15-minute expiry, page-load restoration, and clearing after a successful vote",
+          "Confirmed one-time codes, voter session tokens, and admin tokens are not stored in sessionStorage",
+          "Ran isolated backend smoke checks for the three demo messages and unchanged non-demo response; no devnet transactions were sent",
+          "npm run lint and npm run build passed"
+        ],
+        "in_progress": [],
+        "blocked": []
+      },
+      "last_session_summary": "Session_016 added the public current-election endpoint and frontend election restoration, cached successful verified results for five seconds, and added a DEMO_MODE-only already-voted verification message. Lint and build passed; API and read-only RPC checks passed; no devnet write transactions were sent.",
+      "changes_made": [
+        "Updated server.ts with clear code-request errors in DEMO_MODE while preserving the existing generic non-demo response",
+        "Updated src/App.tsx to save and restore permitted voter progress in sessionStorage, expire it after 15 minutes, require fresh verification after refresh, and clear it after a successful vote",
+        "Appended session_017 to Build-Context-Memory.json"
+      ],
+      "file_module_map": [
+        {
+          "file": "server.ts",
+          "purpose": "Returns actionable demo-only feedback for ineligible, already-voted, or not-open code requests",
+          "last_modified": "2026-11-28T13:58:38Z"
+        },
+        {
+          "file": "src/App.tsx",
+          "purpose": "Persists and restores time-limited voter progress without codes or tokens",
+          "last_modified": "2026-11-28T13:58:38Z"
+        },
+        {
+          "file": "Build-Context-Memory.json",
+          "purpose": "Appends session_017",
+          "last_modified": "2026-11-28T13:58:38Z"
+        }
+      ],
+      "decisions_log": [
+        {
+          "decision": "Expose voter eligibility and election-state explanations only when DEMO_MODE=true",
+          "reason": "Makes the local demo understandable while preserving the generic non-demo response exactly as before",
+          "alternatives_considered": "Reveal voter status in all modes"
+        },
+        {
+          "decision": "Restore the candidate step and selected choice, but require a new code and verification after page reload",
+          "reason": "The verification token and one-time code must never be persisted",
+          "alternatives_considered": "Persist the verification token to resume immediately at the vote step"
+        }
+      ],
+      "known_issues": [
+        {
+          "issue": "The user requested PRD.md section 12, but PRD.md currently ends at section 11; no PRD changes were in the approved file scope.",
+          "severity": "low",
+          "status": "open"
+        },
+        {
+          "issue": "Dependency ranges allow Vite 8.4.0 with esbuild 0.25.12, but npm reports Vite's optional esbuild peer requires ^0.27.0 or ^0.28.0. Dependency installation required --legacy-peer-deps; no manifests or lockfiles were changed.",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "npm install reported 7 dependency vulnerabilities (4 moderate, 3 high). Detailed npm audit could not run because the repository has no package-lock.json; findings were not investigated or fixed in this task.",
+          "severity": "high",
+          "status": "open"
+        },
+        {
+          "issue": "Vite build warns that vite.config.ts uses __dirname, which is unsupported by configLoader 'native' and is planned to become the default in a future major version.",
+          "severity": "low",
+          "status": "open"
+        },
+        {
+          "issue": "Full UI devnet dry run remains outstanding; this task used isolated API state and deliberately sent no devnet transactions.",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "It remains unconfirmed whether relayer and voter secrets previously included in a shared zip were replaced. No .env or .solana content was inspected during this task.",
+          "severity": "high",
+          "status": "open"
+        }
+      ],
+      "errors_encountered": [
+        {
+          "error": "npm install --no-package-lock failed with ERESOLVE because of the Vite/esbuild peer dependency mismatch",
+          "context": "The checkout did not have installed command-line dependencies, so npm run lint and npm run build could not initially find tsc or vite.",
+          "resolution": "Installed declared dependencies with npm install --no-package-lock --legacy-peer-deps; no dependency manifest or lockfile was changed."
+        },
+        {
+          "error": "npm audit --omit=dev returned ENOLOCK",
+          "context": "The repository has bun.lock but no package-lock.json, which npm audit requires for this command.",
+          "resolution": "Recorded the npm install vulnerability count as an open issue; did not create a lockfile or modify dependencies."
+        },
+        {
+          "error": "The first isolated backend smoke-test process exited before its health check.",
+          "context": "The backend imports dotenv/config; a subsequent test explicitly redirected dotenv to a temporary empty file to avoid reading the repository's .env.",
+          "resolution": "Reran all four API cases successfully with the temporary empty dotenv file and temporary fake election state."
+        }
+      ],
+      "next_steps": [
+        "Address the logged dependency peer mismatch and vulnerability report in a separately approved task.",
+        "Complete the full UI dry run only when devnet transactions are explicitly approved.",
+        "Confirm privately whether any secrets shared in the earlier zip were rotated; never send secret values to chat."
+      ],
+      "notes": "Read AI_Starter.md, ARCHITECTURE.md, DEV_PLAN.md, and the latest session_016. PRD.md has no section 12. npm run lint and npm run build passed. Isolated API smoke tests passed for demo already-voted (409), unlisted email (404), not-open election (409), and unchanged non-demo generic response (202). No devnet transactions were sent; .env and .solana were not opened or printed."
+    },
+    {
+      "session_id": "session_018",
+      "timestamp": "2026-11-28T14:12:17Z",
+      "ai_agent": "GitHub Copilot",
+      "current_phase": "Task 1A edge-case validation",
+      "progress": {
+        "completed": [
+          "Added a clear DEMO_MODE response for malformed email addresses requesting a code",
+          "Re-ran five isolated API cases: already voted, unlisted email, election not open, malformed email, and unchanged non-demo generic response",
+          "Re-ran npm run lint and npm run build successfully"
+        ],
+        "in_progress": [],
+        "blocked": []
+      },
+      "last_session_summary": "Session_017 implemented demo-only eligibility feedback and sessionStorage progress persistence with 15-minute expiry and successful-vote cleanup. Lint/build and four isolated API smoke checks passed; no devnet transactions were sent.",
+      "changes_made": [
+        "Updated server.ts to show a clear demo-only validation message for malformed email addresses while preserving the generic non-demo response",
+        "Appended session_018 to Build-Context-Memory.json"
+      ],
+      "file_module_map": [
+        {
+          "file": "server.ts",
+          "purpose": "Provides actionable demo-only feedback for malformed voter email input",
+          "last_modified": "2026-11-28T14:12:17Z"
+        },
+        {
+          "file": "Build-Context-Memory.json",
+          "purpose": "Appends session_018",
+          "last_modified": "2026-11-28T14:12:17Z"
+        }
+      ],
+      "decisions_log": [
+        {
+          "decision": "Treat malformed email input as a clear demo validation error rather than a generic ineligible response",
+          "reason": "A demo user should be able to distinguish invalid input from an email that is not on the eligible list",
+          "alternatives_considered": "Keep the generic response for malformed email input in DEMO_MODE"
+        }
+      ],
+      "known_issues": [
+        {
+          "issue": "The user requested PRD.md section 12, but PRD.md currently ends at section 11; no PRD changes were in the approved file scope.",
+          "severity": "low",
+          "status": "open"
+        },
+        {
+          "issue": "Dependency ranges allow Vite 8.4.0 with esbuild 0.25.12, but npm reports Vite's optional esbuild peer requires ^0.27.0 or ^0.28.0. Dependency installation required --legacy-peer-deps; no manifests or lockfiles were changed.",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "npm install reported 7 dependency vulnerabilities (4 moderate, 3 high). Detailed npm audit could not run because the repository has no package-lock.json; findings were not investigated or fixed in this task.",
+          "severity": "high",
+          "status": "open"
+        },
+        {
+          "issue": "Vite build warns that vite.config.ts uses __dirname, which is unsupported by configLoader 'native' and is planned to become the default in a future major version.",
+          "severity": "low",
+          "status": "open"
+        },
+        {
+          "issue": "Full UI devnet dry run remains outstanding; this task used isolated API state and deliberately sent no devnet transactions.",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "It remains unconfirmed whether relayer and voter secrets previously included in a shared zip were replaced. No .env or .solana content was inspected during this task.",
+          "severity": "high",
+          "status": "open"
+        }
+      ],
+      "errors_encountered": [],
+      "next_steps": [
+        "Address the logged dependency peer mismatch and vulnerability report in a separately approved task.",
+        "Complete the full UI dry run only when devnet transactions are explicitly approved.",
+        "Confirm privately whether any secrets shared in the earlier zip were rotated; never send secret values to chat."
+      ],
+      "notes": "Five isolated API smoke cases passed with fake state and fake credentials; no devnet transactions were sent. npm run lint and npm run build passed. This entry follows session_017 and changes only the approved server.ts edge case plus this append-only memory entry."
+    },
+    {
+      "session_id": "session_019",
+      "timestamp": "2026-11-28T14:20:06Z",
+      "ai_agent": "GitHub Copilot",
+      "current_phase": "Task 1 voter, results, and admin routes",
+      "progress": {
+        "completed": [
+          "Added plain path routing for /admin, /vote, and /results, with / and unknown paths redirected to /vote",
+          "Added native history navigation and popstate handling without a router dependency",
+          "Kept admin token in React memory only and omitted any /admin link from voter-facing navigation",
+          "Added a plain-English successful vote receipt with client confirmation time and a View raw proof link",
+          "Added a How to read the proof explainer describing eligible supply, locked minting, and candidate transfers",
+          "Verified direct SPA paths, route resolution, and absence of voter-facing admin links",
+          "npm run lint and npm run build passed"
+        ],
+        "in_progress": [],
+        "blocked": []
+      },
+      "last_session_summary": "Session_018 added a demo-only invalid-email code-request message while preserving the generic non-demo response. Five isolated API cases passed, as did lint and build; no devnet transactions were sent.",
+      "changes_made": [
+        "Updated src/App.tsx with plain path routing, voter/results navigation, a successful vote receipt, and a proof explainer",
+        "Appended session_019 to Build-Context-Memory.json"
+      ],
+      "file_module_map": [
+        {
+          "file": "src/App.tsx",
+          "purpose": "Separates admin, voter, and results routes and clarifies the vote receipt and explorer proof",
+          "last_modified": "2026-11-28T14:20:06Z"
+        },
+        {
+          "file": "Build-Context-Memory.json",
+          "purpose": "Appends session_019",
+          "last_modified": "2026-11-28T14:20:06Z"
+        }
+      ],
+      "decisions_log": [
+        {
+          "decision": "Use native history APIs for route state and ordinary path links instead of a routing dependency",
+          "reason": "The requested three-page flow is small and must not add libraries",
+          "alternatives_considered": "Install a client-side router"
+        },
+        {
+          "decision": "Keep the vote receipt in component memory and display its timestamp when the successful vote response arrives",
+          "reason": "Provides immediate confirmation without persisting extra voter data or credentials",
+          "alternatives_considered": "Persist the receipt in browser storage"
+        }
+      ],
+      "known_issues": [
+        {
+          "issue": "The user requested PRD.md section 12, but PRD.md currently ends at section 11; no PRD changes were in the approved file scope.",
+          "severity": "low",
+          "status": "open"
+        },
+        {
+          "issue": "Dependency ranges allow Vite 8.4.0 with esbuild 0.25.12, but npm reports Vite's optional esbuild peer requires ^0.27.0 or ^0.28.0. Dependency installation required --legacy-peer-deps; no manifests or lockfiles were changed.",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "npm install reported 7 dependency vulnerabilities (4 moderate, 3 high). Detailed npm audit could not run because the repository has no package-lock.json; findings were not investigated or fixed in this task.",
+          "severity": "high",
+          "status": "open"
+        },
+        {
+          "issue": "Vite build warns that vite.config.ts uses __dirname, which is unsupported by configLoader 'native' and is planned to become the default in a future major version.",
+          "severity": "low",
+          "status": "open"
+        },
+        {
+          "issue": "Full UI devnet dry run remains outstanding; this task used read-only route checks and deliberately sent no devnet transactions.",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "It remains unconfirmed whether relayer and voter secrets previously included in a shared zip were replaced. No .env or .solana content was inspected during this task.",
+          "severity": "high",
+          "status": "open"
+        }
+      ],
+      "errors_encountered": [],
+      "next_steps": [
+        "Address the logged dependency peer mismatch and vulnerability report in a separately approved task.",
+        "Complete the full UI dry run only when devnet transactions are explicitly approved.",
+        "Confirm privately whether any secrets shared in the earlier zip were rotated; never send secret values to chat."
+      ],
+      "notes": "Read AI_Starter.md, PRD.md, ARCHITECTURE.md, DEV_PLAN.md, and latest session_018 before changes. Route checks confirmed /admin, /vote, and /results resolve correctly, while / and unknown paths resolve to /vote. Direct requests to all SPA paths returned HTTP 200. No admin link was found in the navigation. npm run lint and npm run build passed; Vite emitted the already-recorded __dirname config warning. No devnet transaction was sent; .env and .solana were not inspected."
+    },
+    {
+      "session_id": "session_020",
+      "timestamp": "2026-11-28T14:26:13Z",
+      "ai_agent": "GitHub Copilot",
+      "current_phase": "Roadmap Task 2: Brevo email codes",
+      "progress": {
+        "completed": [
+          "Added built-in fetch delivery to Brevo's SMTP email API for eligible non-demo code requests",
+          "Added an 8-second abort timeout and generic delivery failure logging without voter email or code",
+          "Kept the generic 202 response unchanged when delivery succeeds or fails",
+          "Restricted the [demo-otp] log and on-screen code behavior to DEMO_MODE=true; demo mode makes no Brevo request",
+          "Documented BREVO_API_KEY, BREVO_SENDER_EMAIL, and BREVO_SENDER_NAME in .env.example",
+          "Mocked local tests passed for Brevo success, HTTP failure, network failure, and demo-mode behavior without sending email",
+          "npm run lint and npm run build passed"
+        ],
+        "in_progress": [],
+        "blocked": []
+      },
+      "last_session_summary": "Session_019 added native /admin, /vote, and /results path routing, the root redirect to /vote, a success receipt with raw proof link, and a results proof explainer. Route checks, lint, and build passed.",
+      "changes_made": [
+        "Updated server.ts to send non-demo verification codes through Brevo and suppress OTP logs outside demo mode",
+        "Updated .env.example with the Brevo API key and verified sender settings",
+        "Appended session_020 to Build-Context-Memory.json"
+      ],
+      "file_module_map": [
+        {
+          "file": "server.ts",
+          "purpose": "Sends non-demo one-time codes through Brevo with a bounded timeout and privacy-safe failure handling",
+          "last_modified": "2026-11-28T14:26:13Z"
+        },
+        {
+          "file": ".env.example",
+          "purpose": "Documents Brevo API key and verified sender configuration names",
+          "last_modified": "2026-11-28T14:26:13Z"
+        },
+        {
+          "file": "Build-Context-Memory.json",
+          "purpose": "Appends session_020 with implementation and manual test guidance",
+          "last_modified": "2026-11-28T14:26:13Z"
+        }
+      ],
+      "decisions_log": [
+        {
+          "decision": "Keep missing configuration and Brevo delivery failures out of the public code-request response while logging only a generic failure reason",
+          "reason": "The endpoint must keep returning the same generic 202 regardless of mail delivery, without disclosing voter eligibility or exposing email/code values in logs",
+          "alternatives_considered": "Return provider errors to the requester or log the full request/response"
+        },
+        {
+          "decision": "Await the bounded Brevo request before returning the generic response",
+          "reason": "Makes delivery outcome deterministic while limiting provider wait time to eight seconds",
+          "alternatives_considered": "Fire-and-forget delivery with a response before the request completes"
+        }
+      ],
+      "known_issues": [
+        {
+          "issue": "The user requested PRD.md section 12, but PRD.md currently ends at section 11; no PRD changes were in the approved file scope.",
+          "severity": "low",
+          "status": "open"
+        },
+        {
+          "issue": "Dependency ranges allow Vite 8.4.0 with esbuild 0.25.12, but npm reports Vite's optional esbuild peer requires ^0.27.0 or ^0.28.0. Dependency installation required --legacy-peer-deps; no manifests or lockfiles were changed.",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "npm install reported 7 dependency vulnerabilities (4 moderate, 3 high). Detailed npm audit could not run because the repository has no package-lock.json; findings were not investigated or fixed in this task.",
+          "severity": "high",
+          "status": "open"
+        },
+        {
+          "issue": "Vite build warns that vite.config.ts uses __dirname, which is unsupported by configLoader 'native' and is planned to become the default in a future major version.",
+          "severity": "low",
+          "status": "open"
+        },
+        {
+          "issue": "The full UI devnet dry run remains outstanding; no devnet transaction was sent for this task.",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "It remains unconfirmed whether relayer and voter secrets previously included in a shared zip were replaced. No .env or .solana content was inspected during this task.",
+          "severity": "high",
+          "status": "open"
+        },
+        {
+          "issue": "Starting the backend emits the Solana bigint native-binding warning and falls back to pure JavaScript.",
+          "severity": "low",
+          "status": "open"
+        }
+      ],
+      "errors_encountered": [],
+      "next_steps": [
+        "For a manual delivery check, configure BREVO_API_KEY and the verified BREVO_SENDER_EMAIL/BREVO_SENDER_NAME locally in .env without sharing them.",
+        "With DEMO_MODE=false and an already-open test election whose eligible list contains two of your own email addresses, request one code for each address and confirm each arrives with the five-minute expiry notice; do not send the addresses or credentials in chat.",
+        "Address the previously recorded dependency peer mismatch and vulnerability report in a separately approved task."
+      ],
+      "notes": "PRD.md has no section 12 and ends at section 11. Mocked fetch tests asserted the exact endpoint, POST method, api-key header, sender/recipient/subject/body, AbortSignal timeout signal, and generic 202 on success, HTTP 503, and network error. They also asserted no non-demo voter email or code appears in logs; a demo-mode run returned the on-screen code and made zero fetch calls. No live email or devnet transaction was sent. .env and .solana were not inspected. Manual test procedure uses two of the developer's own addresses without requesting or recording them."
+    },
+    {
+      "session_id": "session_021",
+      "timestamp": "2026-11-28T15:54:41Z",
+      "ai_agent": "GitHub Copilot",
+      "current_phase": "Roadmap Task 3: scheduled election lifecycle",
+      "progress": {
+        "completed": [
+          "Added strict UTC schedule validation and demo/normal minimum registration and voting windows",
+          "Added a 15-second clock scheduler for registration close, voting open, and voting close; empty voter lists auto-cancel with the exact reason no registered voters",
+          "Freeze the hashed voter list and candidate snapshot at registration close; start on-chain setup automatically and retry after failures or restarts",
+          "Made matching completed token setup idempotent and recoverable after mint authority revocation",
+          "Restricted code verification and vote submission to the scheduled voting period with setup complete; results honor the immutable live/after-close setting",
+          "Removed manual lock and close routes and controls; added admin-only reasoned extensions capped at three and 72 total hours",
+          "Added Africa/Lagos schedule timeline/countdowns and extension controls; updated E2E source, reset messaging, README, ARCHITECTURE, and DEV_PLAN",
+          "Isolated API checks passed for invalid schedule ordering, empty-list cancellation, post-close code refusal, hidden tally, and extension limits",
+          "npm run lint, npm run build, and git diff --check passed"
+        ],
+        "in_progress": [],
+        "blocked": []
+      },
+      "last_session_summary": "Session_020 added Brevo email delivery for non-demo verification codes, documented sender settings, tested mocked delivery outcomes, and passed lint/build.",
+      "changes_made": [
+        "Updated server.ts with scheduled lifecycle state, API validation, scheduler, voter freeze/setup, voting/results gates, extensions, and legacy-state reset guidance",
+        "Updated scripts/token-voting.ts to safely resume matching completed setup without repeating transactions and recover the state-save boundary after mint-authority revocation",
+        "Updated src/App.tsx with schedule creation, Africa/Lagos timeline/countdowns, lifecycle status and extension forms, and scheduled voter/results controls",
+        "Updated scripts/e2e-test.ts to use a five-voter scheduled flow; it was not run because it writes devnet transactions",
+        "Updated scripts/reset-demo.ts to clarify scheduled state and persistent on-chain artifacts",
+        "Updated README.md, ARCHITECTURE.md, and DEV_PLAN.md for scheduled lifecycle operations and manual testing",
+        "Appended session_021 to Build-Context-Memory.json"
+      ],
+      "file_module_map": [
+        {
+          "file": "server.ts",
+          "purpose": "Validates schedules, advances persisted election lifecycle, freezes voter hashes, and enforces voting/extension/result rules",
+          "last_modified": "2026-11-28T15:54:41Z"
+        },
+        {
+          "file": "scripts/token-voting.ts",
+          "purpose": "Makes automatic setup restart-safe for matching completed or authority-revoked setups",
+          "last_modified": "2026-11-28T15:54:41Z"
+        },
+        {
+          "file": "src/App.tsx",
+          "purpose": "Provides scheduled election creation, WAT schedule countdown, registration/voting state, and extensions",
+          "last_modified": "2026-11-28T15:54:41Z"
+        },
+        {
+          "file": "scripts/e2e-test.ts",
+          "purpose": "Defines a five-voter scheduled end-to-end flow that writes devnet when explicitly run",
+          "last_modified": "2026-11-28T15:54:41Z"
+        },
+        {
+          "file": "scripts/reset-demo.ts",
+          "purpose": "Explains local scheduled-state cleanup and persistence of on-chain accounts and transactions",
+          "last_modified": "2026-11-28T15:54:41Z"
+        },
+        {
+          "file": "README.md",
+          "purpose": "Documents schedule rules, lifecycle, API, and five-voter manual test",
+          "last_modified": "2026-11-28T15:54:41Z"
+        },
+        {
+          "file": "ARCHITECTURE.md",
+          "purpose": "Documents the persisted scheduler and automatic setup architecture",
+          "last_modified": "2026-11-28T15:54:41Z"
+        },
+        {
+          "file": "DEV_PLAN.md",
+          "purpose": "Updates demo procedure and five-voter schedule test guidance",
+          "last_modified": "2026-11-28T15:54:41Z"
+        },
+        {
+          "file": "Build-Context-Memory.json",
+          "purpose": "Appends session_021 without changing previous sessions",
+          "last_modified": "2026-11-28T15:54:41Z"
+        }
+      ],
+      "decisions_log": [
+        {
+          "decision": "Keep schedule instants canonical UTC ISO strings in backend state and convert admin input/output to Africa/Lagos in the UI",
+          "reason": "It makes ordering and duration checks unambiguous while meeting the requested local schedule display without adding dependencies.",
+          "alternatives_considered": "Persist local wall-clock times or add a timezone library"
+        },
+        {
+          "decision": "Keep lifecycle transitions clock-driven even if setup is still running, while requiring setup complete before codes, votes, or results",
+          "reason": "The clock determines status, but no voter operation can proceed until the one-time token setup is ready.",
+          "alternatives_considered": "Delay voting status until setup finishes, which would shift the fixed schedule"
+        },
+        {
+          "decision": "Use a one-minute gap between registration close and voting open in the manual procedure and a longer setup buffer in the automated E2E source",
+          "reason": "On-chain setup duration depends on devnet and five sequential voter accounts; a short schedule must not imply that setup is guaranteed to finish before voting opens.",
+          "alternatives_considered": "Assume setup always completes within the minimum one-minute period"
+        }
+      ],
+      "known_issues": [
+        {
+          "issue": "ROADMAP.md is absent from the repository, so the detailed Task 3 acceptance was implemented from the coordinator-provided requirements rather than checked against the roadmap source.",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "PRD.md ends at section 11; requested section 12 is not present.",
+          "severity": "low",
+          "status": "open"
+        },
+        {
+          "issue": "Existing backend state from the previous manual lifecycle requires an explicit npm run reset:demo before the new server can load it.",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "A crash while a vote transaction is in flight can leave that voter marked voting; safely reconciling an ambiguous transfer remains unresolved.",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "The scheduled five-voter E2E and real devnet setup/vote validation were not run because they submit devnet transactions.",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "npm reports seven dependency vulnerabilities, and detailed audit is unavailable without a package-lock.json; no dependency changes were made.",
+          "severity": "high",
+          "status": "open"
+        },
+        {
+          "issue": "Vite build continues to warn that vite.config.ts uses __dirname with the native config loader.",
+          "severity": "low",
+          "status": "open"
+        },
+        {
+          "issue": "It remains unconfirmed whether relayer and voter secrets previously included in a shared zip were rotated.",
+          "severity": "high",
+          "status": "open"
+        }
+      ],
+      "errors_encountered": [
+        {
+          "error": "Initial TypeScript check found redundant cancelled-status comparisons after control-flow narrowing.",
+          "context": "First lint run on the new scheduler.",
+          "resolution": "Removed unreachable comparisons; npm run lint passed."
+        }
+      ],
+      "next_steps": [
+        "Proceed to Roadmap Task 4 as requested, after this Task 3 validation and memory append.",
+        "Do not run scripts/e2e-test.ts or the manual on-chain procedure unless intentionally authorized to submit devnet transactions."
+      ],
+      "notes": "Read AI_Starter.md, PRD.md, ARCHITECTURE.md, DEV_PLAN.md, and session_020 before continuing. PRD section 12 does not exist and ROADMAP.md is absent. An isolated HTTP API smoke test used only a temporary empty dotenv file and temporary state, with fake credentials; it covered schedule ordering, empty-list auto-cancellation, code refusal, hidden results, and extension caps without accessing project .env/.solana or contacting devnet. npm run lint and npm run build passed; build retains the pre-existing Vite __dirname warning. No devnet transaction or real email was sent."
+    },
+    {
+      "session_id": "session_022",
+      "timestamp": "2026-11-28T16:27:56Z",
+      "ai_agent": "GitHub Copilot",
+      "current_phase": "Roadmap Task 4: public memo audit log",
+      "progress": {
+        "completed": [
+          "Added a shared local Memo instruction builder using Solana's Memo program and a 700-byte payload cap",
+          "Added election-created schedule hash, registration-close keyed-voter fingerprint/account addresses, extension details/reason, and final tally hash memos",
+          "Persisted memo attempts, retry deadlines, and confirmed signatures in election state; ordered asynchronous retries do not block voting",
+          "Added public GET /api/elections/:id/log and a Public log panel on /results with Explorer transaction links",
+          "Rejected email-bearing extension reasons to prevent email addresses from reaching public memos",
+          "Local helper tests passed for memo instruction encoding, Memo program ID, email/size guards, and deterministic final tally hashing",
+          "Fake local CLI/API tests passed for failed-send retry, non-blocking election creation, memo privacy, extension/final events, signature persistence, and restart recovery",
+          "npm run lint, npm run build, CLI help, and git diff --check passed"
+        ],
+        "in_progress": [],
+        "blocked": []
+      },
+      "last_session_summary": "Session_021 implemented scheduled election lifecycle transitions, voter-list freezing, automatic setup, extension limits, Africa/Lagos schedule UI, and related documentation. Local lifecycle API tests and lint/build passed; devnet E2E was not run.",
+      "changes_made": [
+        "Updated server.ts with asynchronous memo event queue/retry, event payload generation, stored signatures, privacy guardrails, and public log API",
+        "Added scripts/public-log.ts for deterministic Memo instruction construction, bounded payload encoding, and canonical tally hashing",
+        "Updated scripts/token-voting.ts to submit relayer-paid Memo transactions and calculate verified final tally hashes; shared optional token state path with the backend",
+        "Updated src/App.tsx with a polling public-log panel and confirmed transaction links",
+        "Updated README.md with public memo event contents, API route, privacy guarantees, retry behavior, and token-state path setting",
+        "Appended session_022 to Build-Context-Memory.json"
+      ],
+      "file_module_map": [
+        {
+          "file": "server.ts",
+          "purpose": "Queues lifecycle memo events, retries asynchronously in order, saves signatures, and exposes confirmed events publicly",
+          "last_modified": "2026-11-28T16:27:56Z"
+        },
+        {
+          "file": "scripts/public-log.ts",
+          "purpose": "Builds bounded Memo instructions and canonical final tally hashes",
+          "last_modified": "2026-11-28T16:27:56Z"
+        },
+        {
+          "file": "scripts/token-voting.ts",
+          "purpose": "Submits public memo transactions with the relayer and hashes verified final on-chain tally",
+          "last_modified": "2026-11-28T16:27:56Z"
+        },
+        {
+          "file": "src/App.tsx",
+          "purpose": "Shows confirmed public memo events and Explorer links on the results route",
+          "last_modified": "2026-11-28T16:27:56Z"
+        },
+        {
+          "file": "README.md",
+          "purpose": "Documents public log events, privacy, retries, and log API",
+          "last_modified": "2026-11-28T16:27:56Z"
+        },
+        {
+          "file": "Build-Context-Memory.json",
+          "purpose": "Appends session_022 for Task 4 without changing prior session objects",
+          "last_modified": "2026-11-28T16:27:56Z"
+        }
+      ],
+      "decisions_log": [
+        {
+          "decision": "Serialize each public memo through a shared helper that rejects '@' and enforces a 700-byte limit; split registration candidate accounts into chunks",
+          "reason": "Keeps PII out of public memos and ensures the largest supported candidate list fits bounded transaction payloads.",
+          "alternatives_considered": "Send an unbounded JSON event in one memo transaction"
+        },
+        {
+          "decision": "Persist and retry memo events in order, with exponential backoff and no request-path waits",
+          "reason": "Preserves readable lifecycle order while ensuring a slow or failing public-log write cannot block voting or admin responses.",
+          "alternatives_considered": "Await a memo transaction during election creation, registration close, extensions, or voting"
+        },
+        {
+          "decision": "Compute the final tally hash in the token CLI after checking supply and revoked mint authority",
+          "reason": "The CLI already has the chain-read path and can hash the actual final candidate account balances without trusting backend voter state.",
+          "alternatives_considered": "Hash off-chain voter statuses or introduce a second backend tally implementation"
+        }
+      ],
+      "known_issues": [
+        {
+          "issue": "No actual devnet memo, setup, vote, or five-voter E2E transaction was sent; the real devnet flow remains unverified by design.",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "ROADMAP.md is absent from the repository; Task 4 acceptance was implemented from the coordinator-provided details.",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "A process crash after a memo reaches chain but before its signature is persisted can result in a duplicate retry; event IDs let observers identify duplicates.",
+          "severity": "low",
+          "status": "open"
+        },
+        {
+          "issue": "A crash while a vote transaction is in flight can leave a voter marked voting; ambiguous transfer reconciliation remains unresolved.",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "PRD.md ends at section 11; requested section 12 is not present.",
+          "severity": "low",
+          "status": "open"
+        },
+        {
+          "issue": "The existing Vite native config loader warning about __dirname remains.",
+          "severity": "low",
+          "status": "open"
+        }
+      ],
+      "errors_encountered": [
+        {
+          "error": "The first isolated memo test checked retry persistence before the fake child process had finished its delayed failure.",
+          "context": "Local harness timing, not a product-code failure.",
+          "resolution": "Changed the harness to wait for the persisted attempt counter; the full retry/persistence test passed."
+        }
+      ],
+      "next_steps": [
+        "Do not run npm run test:e2e unless intentionally authorized to submit devnet transactions.",
+        "When the developer is ready for an authorized devnet validation, run the five-voter scheduled flow and inspect the four public memo event types and Explorer links."
+      ],
+      "notes": "No new dependencies were added. Local helper and fake-CLI tests used temporary files, fake signatures, and an empty temporary dotenv file; they made no network/devnet requests and did not inspect project .env or .solana. The fake CLI forced one memo failure, verified persisted retry and signature recovery across process restarts, and exercised election_created, registration_closed, extension, and voting_closed event payloads. The final npm build succeeded with the pre-existing Vite __dirname config-loader warning. No actual devnet transaction or email was sent."
+    },
+    {
+      "session_id": "session_023",
+      "timestamp": "2026-11-28T17:20:14Z",
+      "ai_agent": "GitHub Copilot",
+      "current_phase": "Roadmap Task 5: read-only election verifier",
+      "progress": {
+        "completed": [
+          "Added scripts/verify-election.ts and the npm verify command accepting an election ID or mint address",
+          "Retrieved candidate accounts and eligible voter count from the public registration-close memo log, requiring all account chunks to be present",
+          "Added read-only Solana devnet checks for memo transaction signatures and payloads, mint supply/authority/decimals, candidate balances, total supply distribution, unspent tokens, and final tally hash when closed",
+          "Added API/RPC URL flags and clear failures for unavailable public log data or incomplete account details",
+          "Added four mocked chain-verification tests covering success, supply mismatch, missing memo transaction, and incomplete account chunks",
+          "Documented verifier usage and public-data/no-secret guarantees in README.md",
+          "npm run test:verify, npm run lint, npm run build, CLI missing-argument behavior, and git diff --check passed"
+        ],
+        "in_progress": [],
+        "blocked": []
+      },
+      "last_session_summary": "Session_022 completed Task 4 public memo audit logging with asynchronous ordered retries, persisted signatures, privacy guardrails, and the public log API/results display. Local memo helper and fake-CLI retry/restart tests plus lint/build passed; no devnet transaction was sent.",
+      "changes_made": [
+        "Added scripts/verify-election.ts, which retrieves a public log by election ID or current-election mint and validates the corresponding public devnet proof without dotenv, local state, or wallet secrets",
+        "Updated package.json with `verify` and `test:verify` scripts; no dependency changes",
+        "Added scripts/verify-election.test.ts with mocked public-chain responses",
+        "Updated README.md with verifier usage, checks, URL overrides, and explicit fail-closed behavior",
+        "Appended session_023 to Build-Context-Memory.json"
+      ],
+      "file_module_map": [
+        {
+          "file": "scripts/verify-election.ts",
+          "purpose": "Reads public log and devnet token/memo data to produce explicit election proof PASS/FAIL checks",
+          "last_modified": "2026-11-28T17:20:14Z"
+        },
+        {
+          "file": "scripts/verify-election.test.ts",
+          "purpose": "Exercises verifier success and fail-closed outcomes with mocked chain data",
+          "last_modified": "2026-11-28T17:20:14Z"
+        },
+        {
+          "file": "package.json",
+          "purpose": "Registers the verify CLI and focused mock test commands without adding dependencies",
+          "last_modified": "2026-11-28T17:20:14Z"
+        },
+        {
+          "file": "README.md",
+          "purpose": "Documents read-only election verification and command options",
+          "last_modified": "2026-11-28T17:20:14Z"
+        },
+        {
+          "file": "Build-Context-Memory.json",
+          "purpose": "Appends session_023 and preserves all previous session objects",
+          "last_modified": "2026-11-28T17:20:14Z"
+        }
+      ],
+      "decisions_log": [
+        {
+          "decision": "Use the public local backend log endpoint for the requested election ID, and the current-election public log endpoint when given a mint address",
+          "reason": "The Task 4 API is the authoritative index for registration memo signatures and candidate token-account addresses; chain scans cannot reliably associate arbitrary memos with an election ID.",
+          "alternatives_considered": "Scan all devnet Memo program transactions or guess candidate accounts from local state"
+        },
+        {
+          "decision": "Treat every non-candidate token account for the mint as unspent balance and independently enumerate all mint accounts",
+          "reason": "The registration log intentionally publishes candidate accounts but never voter accounts; an independent mint-filtered scan allows the verifier to account for the remaining public supply without exposing voter identities.",
+          "alternatives_considered": "Read private backend/token state or derive voter accounts using secrets"
+        },
+        {
+          "decision": "Do not import dotenv or read local state, and require the RPC genesis hash to match devnet",
+          "reason": "Verification must require public data only and remain read-only, with no key material or local election state dependency.",
+          "alternatives_considered": "Reuse token-voting CLI configuration/state loading"
+        }
+      ],
+      "known_issues": [
+        {
+          "issue": "No live devnet verification was run; chain behavior is covered by mocked public RPC data only.",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "Mint-only lookup uses the backend's current-election public log; older election logs must be queried by election ID while available.",
+          "severity": "low",
+          "status": "open"
+        },
+        {
+          "issue": "ROADMAP.md is absent and PRD.md ends at section 11; Task 5 scope was supplied by the coordinator.",
+          "severity": "low",
+          "status": "open"
+        },
+        {
+          "issue": "The existing Vite config loader warning about __dirname remains.",
+          "severity": "low",
+          "status": "open"
+        }
+      ],
+      "errors_encountered": [],
+      "next_steps": [
+        "Use `npm run verify -- <electionId-or-mint>` with a running backend and a public devnet election when live validation is approved.",
+        "Do not run transaction-writing E2E or token voting commands as part of this verification task."
+      ],
+      "notes": "Verifier implementation and tests are read-only. The mocked tests exercised the verifier without HTTP/RPC network calls. `npm run verify` with no arguments printed usage and exited unsuccessfully as intended. No `.env` or `.solana` content was opened; no secrets, wallet keys, devnet transactions, or emails were used. The existing bigint native-binding fallback warning appeared during test/CLI startup; the tests passed using the JavaScript fallback."
     }
+
   ]
 }

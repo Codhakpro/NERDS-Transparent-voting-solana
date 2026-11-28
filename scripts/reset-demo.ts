@@ -32,8 +32,9 @@ if (configuredBackendStatePath !== defaultBackendStatePath) {
 } else {
   const prompt = createInterface({ input: stdin, output: stdout });
   try {
-    console.log('This removes only .solana/backend-state.json and .solana/token-voting-state.json.');
-    console.log('It does not remove wallets, keys, .env, or on-chain devnet accounts.');
+    console.log('This removes the local schedule, voter snapshot, and token state in the two demo state files.');
+    console.log('Pending local retries and saved signatures are cleared; confirmed on-chain accounts and public memos remain.');
+    console.log('Wallets, keys, .env, and on-chain devnet accounts are not removed.');
     const confirmation = await prompt.question('Type RESET to continue: ');
     if (confirmation !== 'RESET') {
       console.log('Reset cancelled; no files were removed.');
