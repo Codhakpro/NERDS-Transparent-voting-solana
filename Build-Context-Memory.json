@@ -1,0 +1,1473 @@
+{
+  "project_identity": {
+    "name": "Transparent Voting on Solana (working title, final name TBD)",
+    "one_liner": "A neutral platform where schools and organisations run elections with a live, publicly verifiable tally on Solana.",
+    "origin": "Dev3pack Solana university hackathon, 27-29 Nov 2026",
+    "problem": "Disputed election results and low trust in school and association elections in Nigeria, which also exist globally.",
+    "target_users": [
+      "electoral committees",
+      "schools and universities",
+      "corporate bodies, unions, cooperatives",
+      "voters",
+      "public observers"
+    ],
+    "tech_stack": [
+      "Solana",
+      "Anchor (Rust)",
+      "React or Next.js",
+      "@solana/web3.js",
+      "Node.js or Python backend",
+      "Postgres"
+    ],
+    "network": "Solana devnet for the hackathon",
+    "business_model": "Organisation pays a base fee plus a per-eligible-voter price; contestants do not pay."
+  },
+  "sessions": [
+    {
+      "session_id": "session_001",
+      "timestamp": "2026-11-27T21:00:00Z",
+      "ai_agent": "Claude (Anthropic)",
+      "current_phase": "Planning and scoping before hackathon build",
+      "progress": {
+        "completed": [
+          "Explored problem ideas and chose verifiable voting for organisations, starting with schools",
+          "Drafted PRD.md, ARCHITECTURE.md, DEV_PLAN.md and this memory file",
+          "Listed challenges and safeguards",
+          "Outlined funding options and revenue model"
+        ],
+        "in_progress": [],
+        "blocked": [
+          "Hackathon tracks and judging criteria unknown (dashboard behind login)",
+          "Could not open individual template files in the BuildContextMemory repo (fetch rate limit); AI_Starter.md should be copied from that repo as is"
+        ]
+      },
+      "last_session_summary": "Team decided to build a Solana-based election platform for schools and corporate organisations. Design: voter list kept off-chain, verified school email plus second factor, relayer pays fees, one VoterRecord PDA per voter blocks double voting, public per-candidate tally with explorer links.",
+      "changes_made": [
+        "Created PRD.md",
+        "Created ARCHITECTURE.md",
+        "Created DEV_PLAN.md",
+        "Created Build-Context-Memory.json"
+      ],
+      "file_module_map": [
+        {
+          "file": "PRD.md",
+          "purpose": "Product scope, rules, business model, risks, open questions",
+          "last_modified": "2026-11-27T21:00:00Z"
+        },
+        {
+          "file": "ARCHITECTURE.md",
+          "purpose": "Components, on-chain accounts, flows, privacy limits, gas model",
+          "last_modified": "2026-11-27T21:00:00Z"
+        },
+        {
+          "file": "DEV_PLAN.md",
+          "purpose": "48-hour hackathon plan, demo script, pitch, judge Q&A, later phases",
+          "last_modified": "2026-11-27T21:00:00Z"
+        },
+        {
+          "file": "Build-Context-Memory.json",
+          "purpose": "Append-only project state and session log",
+          "last_modified": "2026-11-27T21:00:00Z"
+        }
+      ],
+      "decisions_log": [
+        {
+          "decision": "Build verifiable voting for organisations (schools first) instead of remittances or other ideas",
+          "reason": "Remittance space is crowded; school elections are small, closed, adoptable without national approval",
+          "alternatives_considered": "Remittances, fake-drug verification, land records, on-chain savings groups, national result verification"
+        },
+        {
+          "decision": "Tie voting eligibility to a verified school email (plus second factor); keep the mapping off-chain",
+          "reason": "Prevents double voting while keeping personal data off the public chain",
+          "alternatives_considered": "Matric number alone (guessable), NIN or BVN (sensitive), PVC (only INEC can verify)"
+        },
+        {
+          "decision": "Platform relayer pays gas; voters need no wallet",
+          "reason": "Removes crypto friction; cost per vote is tiny and built into the organisation's fee",
+          "alternatives_considered": "Voters pay their own fees"
+        },
+        {
+          "decision": "Organisation pays the platform; contestants do not",
+          "reason": "Contestants paying creates a conflict of interest and may exclude poorer candidates",
+          "alternatives_considered": "Funding from contestants"
+        },
+        {
+          "decision": "Live tally shown in demo; make it an organisation setting",
+          "reason": "Strong transparency proof, but live counts can influence late voters",
+          "alternatives_considered": "Hide results until voting closes"
+        },
+        {
+          "decision": "Hackathon scope: devnet, one election, fake or one-time-code second factor; defer ZK, multisig, accessibility, audit",
+          "reason": "About 48 hours available",
+          "alternatives_considered": "Full MVP with Merkle proofs and real verification"
+        }
+      ],
+      "known_issues": [
+        {
+          "issue": "Voter-record hash and candidate appear in the same transaction, so votes are only pseudonymous; leak of backend secret could link votes to people",
+          "severity": "high",
+          "status": "open (fix planned: anonymous credentials)"
+        },
+        {
+          "issue": "Backend is a trust point (verifies voters, co-signs votes, could link voter to vote)",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "Live counter timing can reveal votes in small elections",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "Admin controls voter list; disputes with committee; website could mislead",
+          "severity": "medium",
+          "status": "mitigations planned: lock list, publish count, signed agreement, explorer links, open source"
+        },
+        {
+          "issue": "School emails may be weak, shared, or lost; voters without devices or not on list need a fallback",
+          "severity": "medium",
+          "status": "roadmap"
+        },
+        {
+          "issue": "Immutability: need rules to cancel or re-run an election, handle ties and withdrawals",
+          "severity": "medium",
+          "status": "roadmap"
+        },
+        {
+          "issue": "Team skills (Rust/Anchor) and roles unknown",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "Hackathon tracks, rules and judging criteria not yet known",
+          "severity": "medium",
+          "status": "open"
+        }
+      ],
+      "errors_encountered": [
+        "Hackathon dashboard page returned only a loading shell (login required)",
+        "GitHub fetch rate limit when trying to open AI_Starter.md"
+      ],
+      "next_steps": [
+        "Copy AI_Starter.md and file templates from the BuildContextMemory repo into the project root",
+        "Get hackathon tracks, judging criteria and submission requirements from the dashboard",
+        "Confirm team members, roles and Rust/Anchor experience",
+        "Pick a final project name",
+        "Set up Anchor and deploy a hello-world program to devnet",
+        "Implement program instructions, then admin, voter and results pages",
+        "Record backup demo video and prepare pitch and judge Q&A"
+      ],
+      "notes": "Prototype only. Use fake test accounts, never real student data. Append a new session object after every meaningful change."
+    },
+    {
+      "session_id": "session_002",
+      "timestamp": "2026-11-27T22:30:00Z",
+      "ai_agent": "Claude (Anthropic)",
+      "current_phase": "Planning: resolving remaining issues and concluding before hackathon build",
+      "progress": {
+        "completed": [
+          "Read AI_Starter.md (uploaded by developer) and aligned with its rules",
+          "Worked through every open issue and assigned each a treatment: handled in MVP, mitigated, roadmap, or accept-and-disclose",
+          "Drew a conclusion on viability and scope"
+        ],
+        "in_progress": [
+          "Propagating resolved issues into PRD.md, ARCHITECTURE.md and DEV_PLAN.md (awaiting developer confirmation because it touches more than 3 files)"
+        ],
+        "blocked": [
+          "Hackathon tracks and judging criteria still unknown",
+          "Team roles and Rust/Anchor experience still unknown"
+        ]
+      },
+      "last_session_summary": "Team decided to build a Solana-based election platform for schools and corporate organisations. Design: voter list kept off-chain, verified school email plus second factor, relayer pays fees, one VoterRecord PDA per voter blocks double voting, public per-candidate tally with explorer links.",
+      "changes_made": [
+        "Appended session_002 to Build-Context-Memory.json (no other files changed)"
+      ],
+      "file_module_map": [
+        {
+          "file": "Build-Context-Memory.json",
+          "purpose": "Append-only project state and session log",
+          "last_modified": "2026-11-27T22:30:00Z"
+        }
+      ],
+      "decisions_log": [
+        {
+          "decision": "Add a 'cancelled' election status with a public reason; fixing mistakes means cancelling and running a new election, never editing recorded votes",
+          "reason": "On-chain records are immutable; organisations need a clear, transparent way to handle errors",
+          "alternatives_considered": "Allowing the admin to edit or delete votes"
+        },
+        {
+          "decision": "Live vs hidden-until-close tally is an organisation setting, with a minimum-voter threshold for privacy in small elections",
+          "reason": "Live counts prove transparency but can leak votes or influence late voters in small groups",
+          "alternatives_considered": "Always live; always hidden"
+        },
+        {
+          "decision": "Stretch goal: decouple eligibility from the ballot (separate transactions, ballots submitted by the relayer in shuffled batches); full fix with zero-knowledge credentials later",
+          "reason": "Reduces linkability between voter record and candidate in the MVP",
+          "alternatives_considered": "Single transaction that flips voter record and increments candidate (simplest, only pseudonymous)"
+        },
+        {
+          "decision": "Keep relayer private key and HMAC secret in environment variables, devnet keys only, never paste secrets into any AI tool, add to .gitignore",
+          "reason": "The team will use multiple AI agents and a public repo; leaked keys would drain funds or expose voter mapping",
+          "alternatives_considered": "None; mandatory hygiene"
+        },
+        {
+          "decision": "For real (non-demo) use: move the program's upgrade authority to a multisig or lock it, and publish who holds it",
+          "reason": "Whoever can upgrade the program can change the rules after trust is earned",
+          "alternatives_considered": "Single developer keeps upgrade authority"
+        },
+        {
+          "decision": "Position the product for low-stakes organisational elections only; do not claim it can replace official or national elections",
+          "reason": "Coercion, vote-buying, legal recognition and attacker strength make high-stakes use unsafe or unrecognised",
+          "alternatives_considered": "Pitching as a national election solution"
+        }
+      ],
+      "known_issues": [
+        {
+          "issue": "Votes are only pseudonymous in the MVP; backend can link voter to vote",
+          "severity": "high",
+          "status": "open"
+        },
+        {
+          "issue": "Remote voting cannot prevent coercion or vote-buying",
+          "severity": "medium",
+          "status": "open (accepted and disclosed; possible later: supervised in-person option, re-vote before close)"
+        },
+        {
+          "issue": "Fairness of the voter list depends on the organisation",
+          "severity": "medium",
+          "status": "open (partly mitigated by lock, published count, registry as source)"
+        },
+        {
+          "issue": "Data protection (NDPA): consent, minimal data, retention rules not yet defined; not legal advice",
+          "severity": "medium",
+          "status": "open (consult a lawyer before real pilot)"
+        },
+        {
+          "issue": "Solana network congestion, devnet instability, or backend downtime could block voting",
+          "severity": "medium",
+          "status": "open (retry queue, backup demo video, paper fallback for real elections)"
+        },
+        {
+          "issue": "Accessibility and no-device fallback not built",
+          "severity": "medium",
+          "status": "open (roadmap)"
+        },
+        {
+          "issue": "Hackathon tracks, rules, judging criteria unknown; team roles unknown",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "session_001 used plain strings in errors_encountered instead of the {error, context, resolution} objects defined in AI_Starter.md",
+          "severity": "low",
+          "status": "open (previous session left unchanged because the log is append-only; use the object format from now on)"
+        }
+      ],
+      "errors_encountered": [
+        {
+          "error": "session_001 errors_encountered used plain strings instead of the AI_Starter.md object format",
+          "context": "session_001 was written before AI_Starter.md was available to read",
+          "resolution": "Left unchanged (append-only rule); all later sessions use the correct object format"
+        }
+      ],
+      "next_steps": [
+        "Developer confirms whether to propagate the resolved issues into PRD.md, ARCHITECTURE.md and DEV_PLAN.md (touches 3 files plus a later session entry)",
+        "Developer shares hackathon tracks, judging criteria and submission requirements",
+        "Confirm team members, roles and Rust/Anchor experience",
+        "Pick final project name (project_identity is not to be edited by agents; developer decides)",
+        "Set up Anchor and deploy a hello-world program to devnet",
+        "Build program, then admin, voter and results pages; record backup demo video"
+      ],
+      "notes": "Resolutions above are proposals pending developer confirmation. Prototype only: use fake test accounts and devnet keys."
+    },
+    {
+      "session_id": "session_003",
+      "timestamp": "2026-11-27T23:30:00Z",
+      "ai_agent": "Claude (Anthropic)",
+      "current_phase": "Planning: path chosen for build, task breakdown written",
+      "progress": {
+        "completed": [
+          "Recorded developer answers: no judging criteria beyond Solana integration; no Rust/Anchor experience",
+          "Added issue register and conclusion to PRD.md",
+          "Added Path A vs Path B options and Path B design to ARCHITECTURE.md",
+          "Added 20-task breakdown with suggested tools and context-window rules to DEV_PLAN.md"
+        ],
+        "in_progress": [],
+        "blocked": [
+          "Developer has not yet confirmed Path B (SPL token voting) over Path A (Anchor)",
+          "Exact submission deadline and time zone unknown"
+        ]
+      },
+      "last_session_summary": "Read AI_Starter.md, assigned a treatment to every remaining issue (handled in MVP, mitigated, roadmap, or accepted and disclosed), and concluded the idea is viable for low-stakes organisational elections.",
+      "changes_made": [
+        "Appended section 10 to PRD.md",
+        "Appended section 9 to ARCHITECTURE.md",
+        "Appended section 7 to DEV_PLAN.md",
+        "Appended session_003 to Build-Context-Memory.json"
+      ],
+      "file_module_map": [
+        {
+          "file": "PRD.md",
+          "purpose": "Confirmed facts, issue register, conclusion",
+          "last_modified": "2026-11-27T23:30:00Z"
+        },
+        {
+          "file": "ARCHITECTURE.md",
+          "purpose": "Path A vs Path B, Path B design, added behaviours",
+          "last_modified": "2026-11-27T23:30:00Z"
+        },
+        {
+          "file": "DEV_PLAN.md",
+          "purpose": "Task breakdown, suggested tools, context-window rules",
+          "last_modified": "2026-11-27T23:30:00Z"
+        },
+        {
+          "file": "Build-Context-Memory.json",
+          "purpose": "Append-only project state and session log",
+          "last_modified": "2026-11-27T23:30:00Z"
+        }
+      ],
+      "decisions_log": [
+        {
+          "decision": "Recommend Path B (SPL token voting in TypeScript) as the guaranteed hackathon build; Anchor program is stretch only",
+          "reason": "No Rust/Anchor experience and about 2 days; token supply cap and revoked mint authority give an explorer-verifiable 'votes cannot exceed eligible voters' proof without Rust",
+          "alternatives_considered": "Path A: custom Anchor program from the start (higher time risk)"
+        },
+        {
+          "decision": "Use one task per chat, start each chat with the README prompt and the 5 context files, and log a session object after each task",
+          "reason": "Avoids context-window limits and lets the team switch between AI tools when credits run out",
+          "alternatives_considered": "Long single chats"
+        }
+      ],
+      "known_issues": [
+        {
+          "issue": "Path B: backend controls the authority wallet (trust point) and voter-to-candidate transfers are visible on chain (pseudonymous only)",
+          "severity": "high",
+          "status": "open (disclose in pitch; fixes on roadmap)"
+        },
+        {
+          "issue": "Path B decision awaiting developer confirmation",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "Team members, roles, final project name and exact deadline still unknown",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "Data protection (NDPA) and legal recognition need a lawyer before any real pilot",
+          "severity": "medium",
+          "status": "open"
+        }
+      ],
+      "errors_encountered": [],
+      "next_steps": [
+        "Developer confirms Path B (or chooses Path A) and gives exact submission deadline and time zone",
+        "Developer confirms team members and roles; picks final project name",
+        "Task 1: create repo, copy the 5 context files, .gitignore, .env.example",
+        "Task 2: install Node, set Solana devnet, create wallet, airdrop test SOL",
+        "Tasks 3-8: token voting scripts on devnet, then backend, frontend, safeguards, submission"
+      ],
+      "notes": "Suggested tools in DEV_PLAN.md are suggestions only. Prototype: use fake test accounts and devnet keys, never paste secrets into AI tools."
+    },
+    {
+      "session_id": "session_004",
+      "timestamp": "2026-11-27T22:42:00Z",
+      "ai_agent": "Gemini (Google AI Studio)",
+      "current_phase": "Foundation Setup (Tasks 1 and 2)",
+      "progress": {
+        "completed": [
+          "Copied the 5 context files (AI_Starter.md, PRD.md, ARCHITECTURE.md, DEV_PLAN.md, Build-Context-Memory.json) into the project root",
+          "Updated .gitignore to ignore .env*, *.keypair.json, id.json, .solana/, wallets/, and keys/",
+          "Updated .env.example with SOLANA_CLUSTER, SOLANA_RPC_URL, RELAYER_SECRET_KEY, and VOTER_HMAC_SECRET placeholders",
+          "Verified Node.js v22.23.5 and npm 10.9.9; initialized git repository",
+          "Installed @solana/web3.js (^3.2.1) and created scripts/setup-devnet.ts (npm run setup:devnet)",
+          "Generated gitignored devnet relayer keypair (CwLA8sAmGS6tXHAWujRmWWJ7koo5Unf263SqkWHurXoz) and local .env",
+          "Verified connection to Solana devnet RPC (https://api.devnet.solana.com) and read wallet balance"
+        ],
+        "in_progress": [
+          "Funding devnet relayer wallet with test SOL via https://faucet.solana.com/"
+        ],
+        "blocked": [
+          "Programmatic requestAirdrop on https://api.devnet.solana.com returned HTTP 410 Gone (disabled on public RPC); manual funding via https://faucet.solana.com/ required",
+          "Developer confirmation still pending on Path B (SPL token voting) vs Path A (Anchor), final project name, team roles, and exact submission deadline"
+        ]
+      },
+      "last_session_summary": "Read AI_Starter.md, assigned treatments to all open issues in PRD.md, added Path A vs Path B (recommending Path B SPL token voting) in ARCHITECTURE.md, and added a 20-task breakdown in DEV_PLAN.md.",
+      "changes_made": [
+        "Created AI_Starter.md, PRD.md, ARCHITECTURE.md, DEV_PLAN.md, Build-Context-Memory.json in project root",
+        "Updated .gitignore, .env.example, package.json, metadata.json, index.html",
+        "Installed @solana/web3.js",
+        "Created scripts/setup-devnet.ts",
+        "Appended session_004 to Build-Context-Memory.json"
+      ],
+      "file_module_map": [
+        {
+          "file": ".gitignore",
+          "purpose": "Ignore env files, Solana keypair files, and local wallet directories",
+          "last_modified": "2026-11-27T22:42:00Z"
+        },
+        {
+          "file": ".env.example",
+          "purpose": "Document required environment variables without secrets",
+          "last_modified": "2026-11-27T22:42:00Z"
+        },
+        {
+          "file": "package.json",
+          "purpose": "Added @solana/web3.js dependency and setup:devnet script",
+          "last_modified": "2026-11-27T22:42:00Z"
+        },
+        {
+          "file": "scripts/setup-devnet.ts",
+          "purpose": "Generate/load devnet keypair, create gitignored .env, check devnet balance, and attempt airdrop",
+          "last_modified": "2026-11-27T22:42:00Z"
+        },
+        {
+          "file": "Build-Context-Memory.json",
+          "purpose": "Appended session_004",
+          "last_modified": "2026-11-27T22:42:00Z"
+        }
+      ],
+      "decisions_log": [
+        {
+          "decision": "Use @solana/web3.js in TypeScript (scripts/setup-devnet.ts) to manage the devnet wallet and balance check instead of installing the Rust/Solana CLI toolchain",
+          "reason": "Node.js v22.23.5 is already installed and @solana/web3.js aligns with the TypeScript/Path B stack without requiring native CLI installation",
+          "alternatives_considered": "Installing the full Solana CLI binary"
+        }
+      ],
+      "known_issues": [
+        {
+          "issue": "Public devnet RPC requestAirdrop returns HTTP 410 Gone; devnet test SOL must be requested via https://faucet.solana.com/ for address CwLA8sAmGS6tXHAWujRmWWJ7koo5Unf263SqkWHurXoz",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "Path B vs Path A confirmation, team roles, final project name, and exact submission deadline still open",
+          "severity": "medium",
+          "status": "open"
+        }
+      ],
+      "errors_encountered": [
+        {
+          "error": "Keypair.generate() returned a Promise in @solana/web3.js 3.2.1",
+          "context": "Running scripts/setup-devnet.ts initially called Keypair.generate() synchronously",
+          "resolution": "Updated loadOrCreateKeypair() to await Keypair.generate() and Keypair.fromSecretKey()"
+        },
+        {
+          "error": "Cannot mix BigInt and other types when dividing balanceLamports by LAMPORTS_PER_SOL",
+          "context": "Connection.getBalance() returns bigint in @solana/web3.js 3.2.1",
+          "resolution": "Converted balanceLamports with Number(...) before arithmetic"
+        },
+        {
+          "error": "HTTP error (410): Gone from connection.requestAirdrop on https://api.devnet.solana.com",
+          "context": "Attempting automated devnet airdrop of 2 SOL and 1 SOL",
+          "resolution": "Handled 410 Gone cleanly and printed https://faucet.solana.com/ funding instructions for CwLA8sAmGS6tXHAWujRmWWJ7koo5Unf263SqkWHurXoz"
+        }
+      ],
+      "next_steps": [
+        "Developer funds devnet wallet CwLA8sAmGS6tXHAWujRmWWJ7koo5Unf263SqkWHurXoz at https://faucet.solana.com/ and runs `npm run setup:devnet` to confirm devnet SOL balance",
+        "Developer confirms Path B (SPL token voting) vs Path A (Anchor), final project name, team roles, and exact submission deadline",
+        "Proceed to Tasks 3-6: SPL token voting devnet scripts (connect/balance, create 0-decimal mint, candidate token accounts, voter token accounts + revoke mint authority)"
+      ],
+      "notes": "Devnet keypair and .env are stored locally and ignored by git (.solana/devnet-relayer.json, .env)."
+    },
+    {
+      "session_id": "session_005",
+      "timestamp": "2026-11-27T23:37:00Z",
+      "ai_agent": "Gemini (Google AI Studio)",
+      "current_phase": "Foundation Setup (Task 2 verified, moving to Task 3)",
+      "progress": {
+        "completed": [
+          "Verified developer's devnet wallet 37v5CqS4BfWJFpLqSnsmAB6pv7211YcgnYBUtB5JCM8E holds 2 SOL on Solana devnet",
+          "Updated scripts/setup-devnet.ts to check a specified wallet address via CLI argument or DEVNET_WALLET_ADDRESS"
+        ],
+        "in_progress": [],
+        "blocked": [
+          "To sign devnet transactions on the backend, either transfer 0.5-1 devnet SOL from 37v5CqS4BfWJFpLqSnsmAB6pv7211YcgnYBUtB5JCM8E to the generated relayer CwLA8sAmGS6tXHAWujRmWWJ7koo5Unf263SqkWHurXoz, or set RELAYER_SECRET_KEY locally in .env (never paste private keys into AI chat)",
+          "Developer confirmation still pending on Path B (SPL token voting) vs Path A (Anchor), final project name, team roles, and exact submission deadline"
+        ]
+      },
+      "last_session_summary": "Copied the 5 context files into the project root, configured .gitignore and .env.example, installed @solana/web3.js, and generated a local devnet relayer keypair; automated RPC airdrop failed with HTTP 410 Gone.",
+      "changes_made": [
+        "Updated scripts/setup-devnet.ts to support verifying a target devnet wallet address",
+        "Appended session_005 to Build-Context-Memory.json"
+      ],
+      "file_module_map": [
+        {
+          "file": "scripts/setup-devnet.ts",
+          "purpose": "Verify devnet balance for a provided wallet address or manage the local devnet relayer keypair",
+          "last_modified": "2026-11-27T23:37:00Z"
+        },
+        {
+          "file": "Build-Context-Memory.json",
+          "purpose": "Appended session_005",
+          "last_modified": "2026-11-27T23:37:00Z"
+        }
+      ],
+      "decisions_log": [
+        {
+          "decision": "Read balance of developer's public wallet 37v5CqS4BfWJFpLqSnsmAB6pv7211YcgnYBUtB5JCM8E without requesting its private key in chat",
+          "reason": "Follows secret-hygiene rules in PRD.md and Build-Context-Memory.json",
+          "alternatives_considered": "None"
+        }
+      ],
+      "known_issues": [
+        {
+          "issue": "Public address 37v5CqS4BfWJFpLqSnsmAB6pv7211YcgnYBUtB5JCM8E alone cannot sign backend transactions until either 0.5-1 devnet SOL is transferred to CwLA8sAmGS6tXHAWujRmWWJ7koo5Unf263SqkWHurXoz or its devnet secret key is placed locally in .env",
+          "severity": "medium",
+          "status": "open"
+        }
+      ],
+      "errors_encountered": [],
+      "next_steps": [
+        "Transfer 0.5-1 devnet SOL from 37v5CqS4BfWJFpLqSnsmAB6pv7211YcgnYBUtB5JCM8E to CwLA8sAmGS6tXHAWujRmWWJ7koo5Unf263SqkWHurXoz (or set RELAYER_SECRET_KEY locally in .env)",
+        "Developer confirms Path B (SPL token voting) vs Path A (Anchor)",
+        "Proceed to Tasks 3-8: SPL token voting devnet scripts"
+      ],
+      "notes": "Confirmed 2 SOL on devnet for 37v5CqS4BfWJFpLqSnsmAB6pv7211YcgnYBUtB5JCM8E."
+    },
+    {
+      "session_id": "session_006",
+      "timestamp": "2026-11-27T23:42:00Z",
+      "ai_agent": "Gemini (Google AI Studio)",
+      "current_phase": "Path B Devnet Scripts (Task 3 completed)",
+      "progress": {
+        "completed": [
+          "Removed unused local keypair (.solana/devnet-relayer.json) and updated .env to reference 37v5CqS4BfWJFpLqSnsmAB6pv7211YcgnYBUtB5JCM8E",
+          "Developer confirmed Path B (SPL token voting in TypeScript) and proceeding with Task 3",
+          "Task 3: Created scripts/check-balance.ts (npm run check:balance) connecting to Solana devnet and printing 2 SOL (2000000000 lamports) for 37v5CqS4BfWJFpLqSnsmAB6pv7211YcgnYBUtB5JCM8E"
+        ],
+        "in_progress": [],
+        "blocked": [
+          "Tasks 4-7 require signing devnet transactions; developer needs to set RELAYER_SECRET_KEY locally in .env (for 37v5CqS4BfWJFpLqSnsmAB6pv7211YcgnYBUtB5JCM8E or a funded devnet keypair) before running write transactions"
+        ]
+      },
+      "last_session_summary": "Verified 37v5CqS4BfWJFpLqSnsmAB6pv7211YcgnYBUtB5JCM8E holds 2 SOL on Solana devnet and updated scripts/setup-devnet.ts to support verifying a target devnet wallet address.",
+      "changes_made": [
+        "Removed .solana/devnet-relayer.json and updated local .env",
+        "Created scripts/check-balance.ts",
+        "Added check:balance script to package.json",
+        "Appended session_006 to Build-Context-Memory.json"
+      ],
+      "file_module_map": [
+        {
+          "file": "scripts/check-balance.ts",
+          "purpose": "Task 3 script: connects to Solana devnet and prints wallet balance and Explorer link",
+          "last_modified": "2026-11-27T23:42:00Z"
+        },
+        {
+          "file": "package.json",
+          "purpose": "Added check:balance npm script",
+          "last_modified": "2026-11-27T23:42:00Z"
+        },
+        {
+          "file": "Build-Context-Memory.json",
+          "purpose": "Appended session_006",
+          "last_modified": "2026-11-27T23:42:00Z"
+        }
+      ],
+      "decisions_log": [
+        {
+          "decision": "Confirmed Path B (SPL token voting in TypeScript) and removed the unused generated keypair so only 37v5CqS4BfWJFpLqSnsmAB6pv7211YcgnYBUtB5JCM8E is referenced",
+          "reason": "Developer confirmed keeping a single devnet wallet and proceeding with Path B",
+          "alternatives_considered": "Maintaining the separate generated CwLA8s... wallet"
+        }
+      ],
+      "known_issues": [
+        {
+          "issue": "RELAYER_SECRET_KEY in local .env is currently empty; Task 4+ write transactions on devnet require setting RELAYER_SECRET_KEY locally in .env (never pasted into chat)",
+          "severity": "medium",
+          "status": "open"
+        }
+      ],
+      "errors_encountered": [],
+      "next_steps": [
+        "Confirm with developer before starting Task 4 (install @solana/spl-token and create script to create a 0-decimal SPL token mint on devnet)",
+        "Ensure RELAYER_SECRET_KEY is configured locally in .env before executing Task 4 write transactions on devnet"
+      ],
+      "notes": "Task 3 verified via `npm run check:balance` and `tsc --noEmit`."
+    },
+    {
+      "session_id": "session_007",
+      "timestamp": "2026-11-27T23:44:00Z",
+      "ai_agent": "Gemini (Google AI Studio)",
+      "current_phase": "Setup Stage Complete — Handoff to GitHub Copilot",
+      "progress": {
+        "completed": [
+          "Setup stage complete: 5 context files in project root, .gitignore and .env.example configured, Node.js verified, @solana/web3.js installed, Solana devnet connected, and wallet 37v5CqS4BfWJFpLqSnsmAB6pv7211YcgnYBUtB5JCM8E verified at 2 SOL",
+          "Devnet balance script verified (`npm run check:balance`)"
+        ],
+        "in_progress": [],
+        "blocked": [
+          "Developer should set RELAYER_SECRET_KEY locally in .env (for 37v5CqS4BfWJFpLqSnsmAB6pv7211YcgnYBUtB5JCM8E or another funded devnet wallet) before running Token scripts that sign transactions"
+        ]
+      },
+      "last_session_summary": "Removed unused generated keypair, confirmed Path B (SPL token voting in TypeScript), and verified `npm run check:balance` prints 2 SOL on devnet for 37v5CqS4BfWJFpLqSnsmAB6pv7211YcgnYBUtB5JCM8E.",
+      "changes_made": [
+        "Appended session_007 handoff object to Build-Context-Memory.json"
+      ],
+      "file_module_map": [
+        {
+          "file": "Build-Context-Memory.json",
+          "purpose": "Logged handoff from Setup stage to GitHub Copilot for Token scripts",
+          "last_modified": "2026-11-27T23:44:00Z"
+        }
+      ],
+      "decisions_log": [
+        {
+          "decision": "Stop at Setup stage completion and hand off Token scripts (Tasks 4-8) to GitHub Copilot per developer roadmap",
+          "reason": "Developer shared the stage-by-stage tool split assigning Setup to Gemini/ChatGPT and Token scripts to GitHub Copilot",
+          "alternatives_considered": "Continuing into Task 4 here"
+        }
+      ],
+      "known_issues": [
+        {
+          "issue": "RELAYER_SECRET_KEY in local .env is empty; must be filled locally before signing Token script transactions on devnet",
+          "severity": "medium",
+          "status": "open"
+        }
+      ],
+      "errors_encountered": [],
+      "next_steps": [
+        "GitHub Copilot picks up Token scripts stage: install @solana/spl-token, create 0-decimal mint, create candidate token accounts, create voter token accounts with 1 token each, revoke mint authority, cast vote, reject double vote, and read tally",
+        "Remind developer to paste RELAYER_SECRET_KEY into local .env (never into AI chat) before executing devnet write scripts"
+      ],
+      "notes": "Clean handoff ready for GitHub Copilot."
+    },
+    {
+      "session_id": "session_008",
+      "timestamp": "2026-11-28T00:18:00Z",
+      "ai_agent": "GitHub Copilot",
+      "current_phase": "Token scripts — Path B",
+      "progress": {
+        "completed": [
+          "Added a devnet-only token voting CLI that creates a 0-decimal mint, candidate accounts, and one token account per fake voter",
+          "Verified token supply equals the eligible voter count, then revoked mint authority",
+          "Implemented one-token vote transfers, repeat-vote rejection, on-chain tally reads, and explorer links",
+          "Type-check, production build, and CLI help all pass"
+        ],
+        "in_progress": [],
+        "blocked": [
+          "Devnet transactions were not run; local RELAYER_SECRET_KEY and VOTER_HMAC_SECRET must be configured before execution"
+        ]
+      },
+      "last_session_summary": "Removed unused generated keypair, confirmed Path B (SPL token voting in TypeScript), and verified `npm run check:balance` prints 2 SOL on devnet for 37v5CqS4BfWJFpLqSnsmAB6pv7211YcgnYBUtB5JCM8E.",
+      "changes_made": [
+        "Added scripts/token-voting.ts with setup, vote, and tally commands",
+        "Added @solana/spl-token and changed @solana/web3.js to compatible 1.99.x; added the token:voting npm script",
+        "Regenerated bun.lock with Bun 1.3.9 and verified dependency consistency with Bun 1.4.5",
+        "Persisted only election metadata and HMAC voter commitments in gitignored .solana/token-voting-state.json"
+      ],
+      "file_module_map": [
+        {
+          "file": "scripts/token-voting.ts",
+          "purpose": "Creates and operates the devnet SPL-token voting demo",
+          "last_modified": "2026-11-28T00:18:00Z"
+        },
+        {
+          "file": "package.json",
+          "purpose": "Declares compatible Solana dependencies and the token voting CLI",
+          "last_modified": "2026-11-28T00:18:00Z"
+        },
+        {
+          "file": "bun.lock",
+          "purpose": "Locks the dependencies required by the token voting scripts",
+          "last_modified": "2026-11-28T00:18:00Z"
+        },
+        {
+          "file": "Build-Context-Memory.json",
+          "purpose": "Appends this session's stage-two handoff",
+          "last_modified": "2026-11-28T00:18:00Z"
+        }
+      ],
+      "decisions_log": [
+        {
+          "decision": "Use @solana/web3.js 1.99.x with @solana/spl-token 0.4.15",
+          "reason": "@solana/spl-token requires the web3.js 1.x API, which provides the Connection and Keypair interfaces used by the project scripts",
+          "alternatives_considered": "Keep web3.js 3.2.1, which is not compatible with the SPL Token package peer dependency"
+        },
+        {
+          "decision": "Derive voter signing keys from VOTER_HMAC_SECRET and store only HMAC commitments locally",
+          "reason": "The demo can create and spend each voter's one token without storing raw voter IDs or writing identity data on-chain",
+          "alternatives_considered": "Persist raw voter IDs or require voter wallets"
+        },
+        {
+          "decision": "Verify the RPC genesis hash before any token-script operation",
+          "reason": "Prevents a misconfigured custom RPC URL from sending the demo's transactions to a non-devnet cluster",
+          "alternatives_considered": "Trust the SOLANA_CLUSTER environment label alone"
+        }
+      ],
+      "known_issues": [
+        {
+          "issue": "The devnet setup/vote/tally flow has not been exercised with transactions; run only after configuring local devnet secrets and using fake voter IDs.",
+          "severity": "medium",
+          "status": "open"
+        }
+      ],
+      "errors_encountered": [
+        {
+          "error": "Bun 1.3.9 rejected the repository's lockfile version 2.",
+          "context": "The dependency install attempted to read the existing bun.lock.",
+          "resolution": "Bun 1.3.9 regenerated the lockfile in its supported format; Bun 1.4.5 then accepted it and confirmed dependencies were current."
+        }
+      ],
+      "next_steps": [
+        "Configure RELAYER_SECRET_KEY and VOTER_HMAC_SECRET locally; never paste either value into chat",
+        "Run setup with fake voter IDs on devnet, cast a vote, confirm a second vote from the same ID is rejected, and inspect tally/explorer links"
+      ],
+      "notes": "Verified with npm run lint, npm run build, npm run token:voting -- help, and npm ls. No devnet write transaction was sent. The CLI showed a bigint native-binding warning and successfully used the pure-JavaScript fallback."
+    },
+    {
+      "session_id": "session_009",
+      "timestamp": "2026-11-28T00:34:00Z",
+      "ai_agent": "GitHub Copilot",
+      "current_phase": "Backend API — Stage 3",
+      "progress": {
+        "completed": [
+          "Added authenticated election creation, CSV voter-list upload, list locking, voter verification, vote, status, and results API endpoints",
+          "Stored only HMAC-derived voter identifiers in gitignored local JSON state; raw emails and voter-to-transaction mappings are not persisted",
+          "Added expiring one-time demo codes, one-use voting sessions, and per-IP/per-voter request limits",
+          "Connected list locking, vote submission, and results reads to the stage-two devnet token CLI and verified the configured network before chain reads",
+          "Type-check, frontend build, and isolated API smoke checks pass"
+        ],
+        "in_progress": [],
+        "blocked": [
+          "On-chain lock, vote, and results transactions were not exercised; they require valid local devnet relayer credentials"
+        ]
+      },
+      "last_session_summary": "Implemented stage-two devnet SPL-token scripts for mint setup, voter and candidate accounts, one-token voting, repeat-vote rejection, and tally reads. Type-check and build passed; no devnet write transaction was sent.",
+      "changes_made": [
+        "Added server.ts with admin-protected election administration, CSV upload, demo OTP verification, rate limiting, vote submission, and on-chain results endpoints",
+        "Added the backend npm script and ADMIN_API_TOKEN configuration guidance to .env.example",
+        "Used the existing gitignored .solana directory for persistent backend JSON state"
+      ],
+      "file_module_map": [
+        {
+          "file": "server.ts",
+          "purpose": "Implements the election backend API and devnet token integration",
+          "last_modified": "2026-11-28T00:34:00Z"
+        },
+        {
+          "file": "package.json",
+          "purpose": "Adds the backend start command",
+          "last_modified": "2026-11-28T00:34:00Z"
+        },
+        {
+          "file": ".env.example",
+          "purpose": "Documents the required admin API token",
+          "last_modified": "2026-11-28T00:34:00Z"
+        },
+        {
+          "file": "Build-Context-Memory.json",
+          "purpose": "Appends the Stage 3 handoff",
+          "last_modified": "2026-11-28T00:34:00Z"
+        }
+      ],
+      "decisions_log": [
+        {
+          "decision": "Use gitignored JSON storage and keep only HMAC email identifiers",
+          "reason": "The project permits a JSON-file demo store and prohibits persisting raw voter emails or writing them on-chain",
+          "alternatives_considered": "Add a database dependency and persist raw email addresses"
+        },
+        {
+          "decision": "Print demo OTP codes to the backend console instead of returning or emailing them",
+          "reason": "A real email provider is out of MVP scope, while returning the code from the API would bypass verification",
+          "alternatives_considered": "Return the code in the API response or integrate an external email service"
+        },
+        {
+          "decision": "Return the transaction receipt to the voter without storing a voter-to-transaction mapping",
+          "reason": "Avoids creating an off-chain identity-to-choice link in the backend store",
+          "alternatives_considered": "Persist each voter's transaction signature for convenient support lookups"
+        }
+      ],
+      "known_issues": [
+        {
+          "issue": "End-to-end on-chain API behavior remains unverified until the team runs the devnet flow with valid local credentials and fake voter data.",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "Demo OTP delivery is through server logs only; rate-limit counters and OTP/session state are process-local and reset on restart.",
+          "severity": "low",
+          "status": "open"
+        }
+      ],
+      "errors_encountered": [
+        {
+          "error": "An initial smoke assertion expected 10 requests for the same voter before rate limiting.",
+          "context": "The implementation correctly applied the stricter per-voter limit and returned HTTP 429 on the fourth request.",
+          "resolution": "Adjusted the smoke test to verify the per-voter and per-IP limits independently; both passed."
+        }
+      ],
+      "next_steps": [
+        "Generate and set ADMIN_API_TOKEN in the local .env; keep the value private",
+        "Run npm run backend and exercise setup, OTP, vote, and results with fake test voters on devnet",
+        "Connect the admin, voter, and results pages to these endpoints in Stage 4"
+      ],
+      "notes": "The isolated smoke test used temporary JSON state and fake addresses only; it verified admin auth, election creation, CSV hashing, no raw-email persistence/logging, and rate limits. No chain transaction was submitted."
+    },
+    {
+      "session_id": "session_010",
+      "timestamp": "2026-11-28T01:30:00Z",
+      "ai_agent": "Claude (Anthropic)",
+      "current_phase": "Review after backend (Stage 3) and documentation update before frontend",
+      "progress": {
+        "completed": [
+          "Reviewed the project zip (read-only; code not executed) including server.ts, scripts/token-voting.ts, config and session log",
+          "Updated PRD.md (section 11), ARCHITECTURE.md (section 10, as built), DEV_PLAN.md (section 8, status and next steps)",
+          "Replaced the AI Studio default README.md with a project README",
+          "Wrote a manual curl end-to-end test and an ordered next-steps list"
+        ],
+        "in_progress": [],
+        "blocked": [
+          "Developer must rotate secrets and set ADMIN_API_TOKEN before the backend can start",
+          "Frontend not started (src/App.tsx is an empty stub)",
+          "Exact submission deadline and time zone still unknown"
+        ]
+      },
+      "last_session_summary": "GitHub Copilot added server.ts: admin-protected election creation, CSV voter upload, list locking, demo one-time-code verification, single-use vote sessions, rate limits, vote submission and on-chain results, connected to the devnet token CLI. Type-check, build and isolated API smoke tests passed; no on-chain transaction was exercised.",
+      "changes_made": [
+        "Appended section 11 to PRD.md and updated its status line",
+        "Appended section 10 to ARCHITECTURE.md and updated its status line",
+        "Appended section 8 to DEV_PLAN.md and updated its status line",
+        "Replaced README.md with a project README",
+        "Appended session_010 to Build-Context-Memory.json"
+      ],
+      "file_module_map": [
+        {
+          "file": "PRD.md",
+          "purpose": "Added build status, unbuilt items, additional risks",
+          "last_modified": "2026-11-28T01:30:00Z"
+        },
+        {
+          "file": "ARCHITECTURE.md",
+          "purpose": "Added as-built architecture, API table, limits found in review",
+          "last_modified": "2026-11-28T01:30:00Z"
+        },
+        {
+          "file": "DEV_PLAN.md",
+          "purpose": "Added task status, ordered next steps, curl test, demo-day notes",
+          "last_modified": "2026-11-28T01:30:00Z"
+        },
+        {
+          "file": "README.md",
+          "purpose": "Replaced default AI Studio README with project README",
+          "last_modified": "2026-11-28T01:30:00Z"
+        },
+        {
+          "file": "Build-Context-Memory.json",
+          "purpose": "Appended session_010",
+          "last_modified": "2026-11-28T01:30:00Z"
+        }
+      ],
+      "decisions_log": [
+        {
+          "decision": "Document the as-built system in new appended sections rather than rewriting earlier sections",
+          "reason": "Keeps the history readable and consistent with the append-only approach; status lines point readers to the latest sections",
+          "alternatives_considered": "Rewriting ARCHITECTURE.md and DEV_PLAN.md from scratch"
+        },
+        {
+          "decision": "Recommend the admin page takes ADMIN_API_TOKEN at runtime and keeps it in memory only; never put it in frontend build variables",
+          "reason": "Anything in the frontend bundle is public",
+          "alternatives_considered": "Embedding the token in a Vite environment variable"
+        }
+      ],
+      "known_issues": [
+        {
+          "issue": "A .env containing real RELAYER_SECRET_KEY and VOTER_HMAC_SECRET values was shared inside a zip; Solana keys work on all networks",
+          "severity": "high",
+          "status": "open (rotate secrets, use a throwaway relayer wallet, never share .env)"
+        },
+        {
+          "issue": "ADMIN_API_TOKEN is not set in .env, so the backend refuses to start",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "On-chain lock, vote and results flow has never been run on devnet",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "Lock fails if CLI setup state file exists; no reset command (both .solana state files must be deleted between rehearsals)",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "Demo one-time code is visible only in the server console; judges and video need a way to see it (terminal on screen or approved DEMO_MODE)",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "CORS allows only http://localhost:3000; a deployed demo needs another origin or the backend serving the built frontend",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "No closed or cancelled status, no live-or-hidden tally setting, no admin action log; only one election at a time",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "Scaling limits: voter list passed as a command-line argument, sequential setup, one process per vote, public devnet RPC rate limits; keep demo to 5-10 fake voters",
+          "severity": "low",
+          "status": "open"
+        },
+        {
+          "issue": "VOTER_HMAC_SECRET is both the email-hashing secret and the root of every voter's key (backend trust point, votes pseudonymous)",
+          "severity": "high",
+          "status": "open (disclosed; roadmap fixes)"
+        },
+        {
+          "issue": "Session timestamps are not in chronological order (session_004 is earlier than session_003); log is append-only so left unchanged",
+          "severity": "low",
+          "status": "open"
+        },
+        {
+          "issue": "Default AI Studio README",
+          "severity": "low",
+          "status": "resolved"
+        }
+      ],
+      "errors_encountered": [],
+      "next_steps": [
+        "Developer: create a throwaway devnet relayer wallet, regenerate VOTER_HMAC_SECRET, set ADMIN_API_TOKEN, fund relayer at https://faucet.solana.com/",
+        "Run the curl end-to-end test in DEV_PLAN.md section 8.3 with 3 fake emails and fix any errors",
+        "Developer approves or declines: reset:demo script, DEMO_MODE code display, close and cancel endpoint, live-or-hidden setting",
+        "Build admin, voter and results pages (one chat per page) against the API table in ARCHITECTURE.md section 10",
+        "Dry run with 5 fake voters, record backup demo video, prepare pitch and judge Q&A",
+        "Confirm submission deadline and time zone; submit early"
+      ],
+      "notes": "Review was read-only: no code was executed (no network access, node_modules contains Windows binaries). AI_Starter.md was not modified. Findings are from reading the code and the session log."
+    },
+    {
+      "session_id": "session_011",
+      "timestamp": "2026-11-28T03:16:00Z",
+      "ai_agent": "GitHub Copilot",
+      "current_phase": "Devnet end-to-end test",
+      "progress": {
+        "completed": [
+          "Added scripts/e2e-test.ts to start the backend, use three generated fake example.test emails, and exercise election creation, CSV upload, devnet list lock, OTP capture and verification, vote, duplicate-vote refusal, and results verification",
+          "Added the test:e2e npm command",
+          "Ensured OTPs and environment secrets are captured or passed only in memory and never printed by the test script",
+          "Verified the project type-checks"
+        ],
+        "in_progress": [],
+        "blocked": [
+          "The E2E script itself was not run because it submits transactions to Solana devnet and requires the developer's funded relayer credentials"
+        ]
+      },
+      "last_session_summary": "Reviewed the Stage 3 backend and project documents, then implemented authenticated election administration, CSV voter-list upload, demo OTP verification, rate limiting, vote submission and on-chain results. Backend smoke checks used temporary state and fake data; no devnet transactions were sent.",
+      "changes_made": [
+        "Added scripts/e2e-test.ts with per-step PASS/FAIL output, backend process lifecycle management, OTP capture from child output, duplicate-vote checks, tally assertions, and explorer links",
+        "Added the test:e2e npm script"
+      ],
+      "file_module_map": [
+        {
+          "file": "scripts/e2e-test.ts",
+          "purpose": "Runs the complete fake-voter backend/devnet election smoke test while hiding secrets and OTPs",
+          "last_modified": "2026-11-28T03:16:00Z"
+        },
+        {
+          "file": "package.json",
+          "purpose": "Adds the test:e2e command",
+          "last_modified": "2026-11-28T03:16:00Z"
+        },
+        {
+          "file": "Build-Context-Memory.json",
+          "purpose": "Appends the Stage 3 E2E script handoff",
+          "last_modified": "2026-11-28T03:16:00Z"
+        }
+      ],
+      "decisions_log": [
+        {
+          "decision": "Abort if an existing .solana/token-voting-state.json is present",
+          "reason": "The token CLI currently supports one election state and an E2E run writes irreversible devnet transactions; preserving existing state avoids overwriting a previous demo.",
+          "alternatives_considered": "Delete or replace existing state automatically"
+        },
+        {
+          "decision": "Use a fresh temporary backend JSON state file and remove it after the run",
+          "reason": "Allows each run to start with a clean election without changing persistent backend data.",
+          "alternatives_considered": "Reuse .solana/backend-state.json"
+        },
+        {
+          "decision": "Capture but never print the OTP code or environment secrets",
+          "reason": "The OTP is required for verification, while admin and wallet secrets must not be exposed in test output.",
+          "alternatives_considered": "Echo child server logs to the terminal"
+        }
+      ],
+      "known_issues": [
+        {
+          "issue": "The full E2E script requires devnet configuration and sends real devnet transactions; it has not yet been run against the chain.",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "A successful E2E run retains .solana/token-voting-state.json and on-chain demo accounts; the script refuses to overwrite that state on a later run.",
+          "severity": "low",
+          "status": "open"
+        }
+      ],
+      "errors_encountered": [],
+      "next_steps": [
+        "Run npm run test:e2e from the project root after confirming valid local devnet secrets and that .solana/token-voting-state.json does not already exist",
+        "Review PASS/FAIL output and explorer links; do not share .env or terminal secrets"
+      ],
+      "notes": "npm run lint passed. The full E2E command was intentionally not run because its list-lock and vote steps submit devnet transactions. The test only uses fake addresses under example.test and writes isolated temporary backend state."
+    },
+    {
+      "session_id": "session_012",
+      "timestamp": "2026-11-28T03:30:00Z",
+      "ai_agent": "GitHub Copilot",
+      "current_phase": "E2E lock failure diagnosis",
+      "progress": {
+        "completed": [
+          "Diagnosed list-lock failure: backend and token CLI hard-coded a devnet genesis hash that did not match the configured Solana devnet RPC",
+          "Updated both genesis-hash guards to match the verified configured devnet genesis hash",
+          "Type-check passed and the configured RPC genesis hash was verified"
+        ],
+        "in_progress": [],
+        "blocked": [
+          "The complete E2E flow was not rerun because it submits on-chain devnet transactions"
+        ]
+      },
+      "last_session_summary": "Added scripts/e2e-test.ts and npm run test:e2e for fake-voter backend testing with OTP capture, duplicate-vote rejection, on-chain tally assertions, and explorer links. Type-check passed; the end-to-end command was not run.",
+      "changes_made": [
+        "Updated the devnet genesis-hash constant in server.ts and scripts/token-voting.ts"
+      ],
+      "file_module_map": [
+        {
+          "file": "server.ts",
+          "purpose": "Validates the backend RPC connection is on devnet",
+          "last_modified": "2026-11-28T03:30:00Z"
+        },
+        {
+          "file": "scripts/token-voting.ts",
+          "purpose": "Validates the token CLI RPC connection is on devnet",
+          "last_modified": "2026-11-28T03:30:00Z"
+        },
+        {
+          "file": "Build-Context-Memory.json",
+          "purpose": "Records the devnet lock-failure fix",
+          "last_modified": "2026-11-28T03:30:00Z"
+        }
+      ],
+      "decisions_log": [
+        {
+          "decision": "Use the genesis hash returned by the configured official devnet RPC for both devnet guards",
+          "reason": "The previous hard-coded value differed from the live configured devnet RPC and caused every token setup attempt to abort before account creation.",
+          "alternatives_considered": "Remove the genesis-hash guard"
+        }
+      ],
+      "known_issues": [],
+      "errors_encountered": [],
+      "next_steps": [
+        "Rerun npm run test:e2e after confirming the devnet token-state file is absent; inspect new PASS/FAIL output."
+      ],
+      "notes": "The configured RPC returned EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG. The relayer key was verified to match the funded devnet address with a 2 SOL balance. The E2E test remains unrun here to avoid submitting more chain transactions."
+    },
+    {
+      "session_id": "session_013",
+      "timestamp": "2026-11-28T04:20:00Z",
+      "ai_agent": "GitHub Copilot",
+      "current_phase": "Demo rehearsal features",
+      "progress": {
+        "completed": [
+          "Added a confirmation-protected reset:demo command that removes only local election state JSON files",
+          "Added an opt-in DEMO_MODE that exposes demo OTPs to the local UI with a clear warning and binds the API to loopback",
+          "Added admin election closure, stopped OTP/vote flow after closure, and kept results readable",
+          "Built a small admin, voter and results UI",
+          "Type-check, production build, reset cancellation, and isolated demo-code/close API smoke checks passed"
+        ],
+        "in_progress": [],
+        "blocked": []
+      },
+      "last_session_summary": "Corrected the Solana devnet genesis-hash guard in the backend and token CLI. Type-check and RPC verification passed. The developer subsequently reported a successful full test:e2e run covering setup, OTP, vote, repeat-vote refusal, and results.",
+      "changes_made": [
+        "Added scripts/reset-demo.ts and npm run reset:demo; confirmed deletion is limited to backend-state.json and token-voting-state.json, and requires typing RESET",
+        "Added DEMO_MODE configuration, local-only binding, and labelled OTP display in the React UI",
+        "Added a guarded admin close-election endpoint and UI action; results remain accessible after close",
+        "Updated README instructions and .env.example",
+        "Ran isolated local smoke tests for demo OTP issuance and close preventing additional code/vote actions"
+      ],
+      "file_module_map": [
+        {
+          "file": "scripts/reset-demo.ts",
+          "purpose": "Safely clears only local demo election state after explicit confirmation",
+          "last_modified": "2026-11-28T04:20:00Z"
+        },
+        {
+          "file": "server.ts",
+          "purpose": "Supports local-only demo OTP responses and admin election closure",
+          "last_modified": "2026-11-28T04:20:00Z"
+        },
+        {
+          "file": "src/App.tsx",
+          "purpose": "Provides the admin, demo voter, close-election and public results interface",
+          "last_modified": "2026-11-28T04:20:00Z"
+        },
+        {
+          "file": "package.json",
+          "purpose": "Adds reset:demo npm command",
+          "last_modified": "2026-11-28T04:20:00Z"
+        },
+        {
+          "file": ".env.example",
+          "purpose": "Documents the opt-in local demo mode variable",
+          "last_modified": "2026-11-28T04:20:00Z"
+        },
+        {
+          "file": "README.md",
+          "purpose": "Documents UI demo mode, end-to-end testing and safe reset behavior",
+          "last_modified": "2026-11-28T04:20:00Z"
+        },
+        {
+          "file": "Build-Context-Memory.json",
+          "purpose": "Appends this feature and validation handoff",
+          "last_modified": "2026-11-28T04:20:00Z"
+        }
+      ],
+      "decisions_log": [
+        {
+          "decision": "Have reset require an exact RESET confirmation, refuse while the backend is running, and delete only two named JSON state files",
+          "reason": "Prevents accidental state loss and preserves keys, wallet files, environment secrets, and devnet history.",
+          "alternatives_considered": "Recursively clear .solana or delete state without confirmation"
+        },
+        {
+          "decision": "Expose demo codes only when DEMO_MODE=true and bind that mode to 127.0.0.1",
+          "reason": "Supports a visible hackathon flow while making the non-production code-delivery mode explicit and local-only.",
+          "alternatives_considered": "Return demo codes in every API response or bind demo mode to all network interfaces"
+        },
+        {
+          "decision": "Allow results reads after closing an election while rejecting new verification and voting",
+          "reason": "A closed election should preserve its public audit/results view but stop ballot submissions.",
+          "alternatives_considered": "Hide results or leave the election open"
+        }
+      ],
+      "known_issues": [
+        {
+          "issue": "A reset allows a fresh local test but does not erase existing devnet mints, accounts, or transactions.",
+          "severity": "low",
+          "status": "open"
+        },
+        {
+          "issue": "The test:e2e command submits devnet transactions and retains token-election state; run reset:demo before a new rehearsal.",
+          "severity": "low",
+          "status": "open"
+        }
+      ],
+      "errors_encountered": [],
+      "next_steps": [
+        "Set DEMO_MODE=true locally and restart the backend to use the labelled on-screen test code",
+        "Use npm run reset:demo between rehearsals, then recreate the election with fake voter emails",
+        "Use the admin close-election button to stop voting while keeping results visible"
+      ],
+      "notes": "npm run lint and npm run build passed. Demo OTP and close behavior were smoke-tested against isolated temporary JSON state with dummy credentials; no devnet transaction was sent. The reset cancellation path was tested; destructive confirmation was not exercised. The prior E2E test session entry is session_011; the developer reported the full E2E test passed after the session_012 genesis-hash fix."
+    },
+    {
+      "session_id": "session_014",
+      "timestamp": "2026-11-28T04:14:00Z",
+      "ai_agent": "Claude (Anthropic)",
+      "current_phase": "Handoff: tasks 1-6 are code-complete; independent review, full dry run, video, pitch and submission remain",
+      "progress": {
+        "completed": [
+          "Read sessions 011-013 and recorded the project state for the next agent",
+          "Guided the developer through the devnet end-to-end test; developer reported the full npm run test:e2e passed (all 13 checks PASS: config, health, create election, upload 3 fake voters, lock on devnet, OTP request and capture, verify, first vote, second code refused, second vote refused, results match on-chain tally) after the session_012 genesis-hash fix",
+          "Wrote this handoff with an explicit review checklist and ordered next steps so any agent can continue"
+        ],
+        "in_progress": [],
+        "blocked": [
+          "Claude usage limit reached; remaining work must be done by another agent (GitHub Copilot, Gemini, ChatGPT or similar) following AI_Starter.md",
+          "Exact hackathon submission deadline and time zone still unknown"
+        ]
+      },
+      "last_session_summary": "GitHub Copilot added reset:demo (needs typing RESET, refuses while the backend runs, deletes only backend-state.json and token-voting-state.json), an opt-in DEMO_MODE that shows the one-time code in the UI and binds the API to 127.0.0.1, an admin close-election endpoint that stops codes and votes but keeps results readable, and a small admin, voter and results UI in src/App.tsx. Lint, build and isolated smoke tests passed; no devnet transaction was sent in that session.",
+      "changes_made": [
+        "Appended session_014 to Build-Context-Memory.json (no other files changed; no code reviewed or modified)"
+      ],
+      "file_module_map": [
+        {
+          "file": "Build-Context-Memory.json",
+          "purpose": "Appended session_014 handoff",
+          "last_modified": "2026-11-28T04:14:00Z"
+        }
+      ],
+      "decisions_log": [
+        {
+          "decision": "Hand remaining work to any available agent; the security and privacy review (task 7) is written below as an explicit checklist so any agent can run it",
+          "reason": "Claude usage limit reached; the log and AI_Starter.md are the shared memory between agents",
+          "alternatives_considered": "Waiting for the Claude limit to reset"
+        },
+        {
+          "decision": "Treat the session_013 features and UI as unreviewed until the checklist in next_steps is completed",
+          "reason": "They were validated only with isolated smoke tests and dummy credentials; the full flow through the UI has not been run on devnet",
+          "alternatives_considered": "Assuming they are ready for the demo"
+        },
+        {
+          "decision": "Keep the log append-only and leave out-of-order timestamps unchanged",
+          "reason": "AI_Starter.md forbids editing previous sessions; agent clocks are unreliable",
+          "alternatives_considered": "Rewriting timestamps"
+        }
+      ],
+      "known_issues": [
+        {
+          "issue": "Unconfirmed: whether the RELAYER_SECRET_KEY and VOTER_HMAC_SECRET that were shared earlier inside a zip have been replaced with new values. Solana keys work on every network, so a reused personal wallet key would be exposed.",
+          "severity": "high",
+          "status": "open (confirm with the developer; use a throwaway devnet relayer wallet; never share .env)"
+        },
+        {
+          "issue": "Session_013 code (reset:demo, DEMO_MODE, close-election endpoint, src/App.tsx) has not been independently reviewed",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "The new UI flow (admin, voter, results) has not been run end to end on devnet; only npm run test:e2e (API level) has",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "Unverified: how the admin page holds ADMIN_API_TOKEN. It must be typed at runtime and kept in memory only, never in a VITE_ variable, localStorage or the built bundle",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "DEMO_MODE binds the API to 127.0.0.1, so the demo works only on the developer's machine (fine for a screen recording; not usable from another device or a deployed host)",
+          "severity": "low",
+          "status": "open"
+        },
+        {
+          "issue": "PRD.md, ARCHITECTURE.md and DEV_PLAN.md do not yet describe sessions 011-013 (e2e test, genesis-hash fix, reset:demo, DEMO_MODE, close endpoint, UI)",
+          "severity": "low",
+          "status": "open"
+        },
+        {
+          "issue": "Not confirmed whether the developer checked on the Solana Explorer that the test mint shows supply 3 and mint authority none",
+          "severity": "low",
+          "status": "open"
+        },
+        {
+          "issue": "Submission deadline and time zone unknown",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "Session timestamps are not reliable or chronological (for example session_013 is stamped later than the real time of writing)",
+          "severity": "low",
+          "status": "open"
+        },
+        {
+          "issue": "Carried forward: votes are pseudonymous and the backend (via VOTER_HMAC_SECRET) is a trust point; coercion and voter-list fairness cannot be solved technically; legal and data-protection checks are needed before any real use",
+          "severity": "high",
+          "status": "open (disclosed in PRD and pitch)"
+        }
+      ],
+      "errors_encountered": [
+        {
+          "error": "First npm run test:e2e run failed at 'Required devnet configuration is present' and skipped every later step",
+          "context": "The .env had all six required values (cluster, RPC URL, wallet address, 88-character relayer key, two 64-character secrets) plus two unused AI Studio placeholders",
+          "resolution": "A later run passed that check; the exact cause was not recorded (suspects: ADMIN_API_TOKEN or relayer settings added or corrected in .env)"
+        },
+        {
+          "error": "Lock the voter list on devnet failed in the e2e test",
+          "context": "The backend and token CLI hard-coded a devnet genesis hash that did not match the configured devnet RPC (see session_012)",
+          "resolution": "Fixed in session_012; the developer then reported the full e2e run passed"
+        }
+      ],
+      "next_steps": [
+        "Follow AI_Starter.md section 6: read this session, confirm with the developer where work stands, then proceed. Run npm run lint and npm run build first.",
+        "Ask the developer to confirm the relayer wallet and secrets are throwaway and were replaced after the earlier zip was shared; if unsure, create a new devnet relayer wallet, regenerate VOTER_HMAC_SECRET and ADMIN_API_TOKEN, and fund the relayer at https://faucet.solana.com/",
+        "Security and privacy review of session_013 (task 7). Check: (a) the admin token is not in src/, dist/ or any VITE_ variable and is not stored in localStorage; (b) DEMO_MODE is off by default in .env.example, demo codes appear only when it is true, and no code appears in logs otherwise; (c) the close endpoint requires admin auth, and after closing, code requests and votes are refused while results stay readable; (d) reset:demo refuses while the backend runs, needs typing RESET and deletes only the two JSON state files; (e) .env, .solana, node_modules and dist are gitignored and no secret is printed by scripts or the UI; (f) rate limits and CORS still work with the new UI; (g) the results page shows eligible count, total supply, per-candidate votes, explorer links and that minting is disabled; (h) the UI states that this is a devnet prototype with pseudonymous votes. Log findings in known_issues; do not fix silently.",
+        "Full UI dry run with 5 fake voters (emails under example.test): npm run reset:demo (type RESET), set DEMO_MODE=true, start backend and frontend, create election with 2-3 candidates, upload voters, lock, vote with 3-4 voters, try a repeat vote (must be refused), close the election, check results and the explorer (supply equals voter count, mint authority none). Log any bugs; fix only with developer approval.",
+        "With developer confirmation (touches more than 3 files), append updates to PRD.md, ARCHITECTURE.md and DEV_PLAN.md describing sessions 011-013 and the review outcome",
+        "Record the backup demo video as soon as the dry run passes; show the explorer proof (supply, mint authority, transaction link)",
+        "Prepare the pitch deck and judge Q&A from DEV_PLAN.md sections 3 and 4; say the honest limits aloud (backend trust point, pseudonymous votes, devnet prototype with fake data, organisation pays and contestants never do)",
+        "Before making the repo public: confirm .env, .solana, node_modules and dist are not committed or zipped, rotate any secret that has ever been in a zip or chat, and decide whether to remove public/assets/aistudio copies",
+        "Confirm the submission deadline and time zone with the developer and submit early"
+      ],
+      "notes": "Claude's usage limit is reached, so any agent can continue by following AI_Starter.md. Developer context: no Rust or Anchor experience; works on Windows with PowerShell (use curl.exe, put JSON bodies in files); asked for plain-language, short, step-by-step explanations and said some earlier messages were too long. Never ask the developer to paste keys or .env into any AI chat. Path B (SPL token voting, TypeScript) is the build path; Anchor is stretch only. The first successful demo run created a devnet mint (public address DX7xezbBoLAYejCwN8h2i87EyrRPsPjEtUteWUsiMK8p); reset:demo clears local state but not devnet history. Claude did not read the session_013 code in this session, only the log entries."
+    },
+    {
+      "session_id": "session_015",
+      "timestamp": "2026-11-28 (time not recorded)",
+      "ai_agent": "Claude (Anthropic)",
+      "current_phase": "Task 7 (security and privacy review) done by reading code; dry run, video, pitch and submission remain",
+      "progress": {
+        "completed": [
+          "Read PRD, ARCHITECTURE, DEV_PLAN and session_014. Did NOT open .env (developer instruction).",
+          "Reviewed server.ts, src/App.tsx, scripts/token-voting.ts, scripts/reset-demo.ts, .gitignore, .env.example, package.json, vite.config.ts against the session_014 checklist (a)-(h): all eight pass, with the caveats in known_issues",
+          "Grepped e2e-test, setup-devnet and check-balance scripts: no secret is printed"
+        ],
+        "in_progress": [],
+        "blocked": [
+          "Could not run npm run lint or npm run build (no network or node_modules in the review sandbox); developer must run them",
+          "Submission deadline and time zone still unknown"
+        ]
+      },
+      "last_session_summary": "Session_014 (Claude) recorded that tasks 1-6 are code-complete, the API-level e2e test passed 13/13 on devnet, and the session_013 code and UI were unreviewed.",
+      "changes_made": [
+        "No project code changed. Appended session_015 to Build-Context-Memory.json (append-only; earlier sessions and project_identity untouched). Drafted a Copilot prompt for fixes 1-3 from known_issues; not yet run."
+      ],
+      "file_module_map": [
+        {
+          "file": "Build-Context-Memory.json",
+          "purpose": "Append session_015 review log",
+          "last_modified": "2026-11-28"
+        }
+      ],
+      "decisions_log": [
+        {
+          "decision": "Log review findings in known_issues and fix nothing",
+          "reason": "AI_Starter.md forbids silent fixes and unrequested changes; each fix needs developer approval",
+          "alternatives_considered": "Patching server.ts and App.tsx directly"
+        }
+      ],
+      "known_issues": [
+        {
+          "issue": "Checklist (a)-(h) result: (a) admin token is held in React state only, no VITE_ variable, no localStorage. (b) DEMO_MODE defaults to false in .env.example and the API returns demoCode only when it is true. CAVEAT: server.ts always prints the OTP to the backend console in every mode (console.info [demo-otp]); this is the only delivery channel outside demo mode. (c) close endpoint needs admin auth and is rate limited; after close, code requests give no code, verify and vote are refused, results stay readable. (d) reset:demo refuses while the backend runs, needs typing RESET, deletes only the two state files, refuses a custom BACKEND_STATE_PATH. (e) .gitignore covers .env*, .solana/, node_modules, dist; no script prints a secret. (f) CORS allows only localhost:3000 and 127.0.0.1:3000 and API_URL is hard-coded to localhost:3001, so the demo works on one machine only. (g) results UI shows eligible count, supply, per-candidate votes, explorer links and 'Minting disabled' (the text is static; the server returns 502 if mint authority is not revoked). (h) UI states devnet prototype and pseudonymous votes.",
+          "severity": "info",
+          "status": "closed"
+        },
+        {
+          "issue": "UI loses the election on page refresh: the election lives only in React state and there is no endpoint to fetch the current election. After a refresh the admin cannot continue (create returns 409) and a voter on another tab or device sees nothing. Needs approval: add a public GET /api/elections/current and load it on page start (touches server.ts and src/App.tsx).",
+          "severity": "high for demo",
+          "status": "open"
+        },
+        {
+          "issue": "A repeat vote is refused at verification with the generic message 'Invalid or expired verification code', so the PRD must-have 'rejected double vote shown live' will look like a code error. Options: keep (avoids revealing who voted) or show a clear 'already voted' message in DEMO_MODE only.",
+          "severity": "medium",
+          "status": "open (needs developer decision)"
+        },
+        {
+          "issue": "GET /api/elections/:id/results has no rate limit and makes several RPC calls per request (genesis hash, mint, one per candidate). The UI polls every 5 seconds, so several viewers can hit public devnet RPC limits. Suggested: cache the result for about 5 seconds on the server.",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "Honest limit for pitch and judge Q&A: candidate token-account owner keys and voter keys are both derived from VOTER_HMAC_SECRET, so whoever holds it can move tokens between candidate accounts and change the tally. Such moves would be visible as transactions on the explorer, but the tally is verifiable, not tamper-proof against the operator. Do not claim otherwise.",
+          "severity": "medium",
+          "status": "open (add to pitch and judge Q&A)"
+        },
+        {
+          "issue": "If a vote transaction is sent but the CLI call then fails or times out, the voter is set back to eligible; a retry fails with 'no remaining token', so the voter sees 'not confirmed' although the vote is counted. A vote in flight when the election is closed still completes.",
+          "severity": "low",
+          "status": "open"
+        },
+        {
+          "issue": "Per-voter rate limits (3 code requests, 5 verify attempts per 15 min) let someone who knows a voter's email lock that voter out for the window. Acceptable for the demo; matters for real use.",
+          "severity": "low",
+          "status": "open (roadmap)"
+        },
+        {
+          "issue": "After a failed lock the status returns to draft; re-uploading a different voter list then makes the CLI refuse (incomplete setup mismatch) until reset:demo is run.",
+          "severity": "low",
+          "status": "open"
+        },
+        {
+          "issue": "Leftover AI Studio items to clean before the repo goes public: @google/genai dependency, GEMINI_API_KEY and APP_URL in .env.example, Gemini capability in metadata.json, package name 'react-example', unused AI Studio comments in vite.config.ts.",
+          "severity": "low",
+          "status": "open"
+        },
+        {
+          "issue": "The shared zip contained .env and .solana/. Confirm the relayer wallet and secrets are throwaway and were replaced; never zip or paste .env.",
+          "severity": "high",
+          "status": "open (carried from session_014)"
+        }
+      ],
+      "errors_encountered": [],
+      "next_steps": [
+        "Developer runs npm run lint and npm run build and reports any error (not run in review).",
+        "Developer confirms the relayer wallet and secrets are throwaway and replaced.",
+        "Developer decides on the high and medium known_issues: (1) refresh fix with GET /api/elections/current, (2) clearer already-voted message in DEMO_MODE, (3) results cache. Then the agent makes only the approved changes, one task per chat.",
+        "Full UI dry run with 5 fake voters under example.test: reset:demo, DEMO_MODE=true, create, upload, lock, 3-4 votes, one repeat attempt, close, check the explorer (supply equals voter count, mint authority none).",
+        "Record the backup demo video as soon as the dry run works.",
+        "Pitch deck and judge Q&A including the honest limits above; confirm the submission deadline and time zone now.",
+        "Clean the leftover AI Studio items, then make the repo public."
+      ],
+      "notes": "Review was by reading the code only; nothing was executed. Developer context: no Rust or Anchor experience; Windows with PowerShell; wants plain-language, short, step-by-step explanations. Never ask the developer to paste keys or .env into any AI chat."
+    },
+    {
+      "session_id": "session_016",
+      "timestamp": "2026-11-28T04:45:00Z",
+      "ai_agent": "GitHub Copilot",
+      "current_phase": "Reliability fixes before full UI dry run",
+      "progress": {
+        "completed": [
+          "Added public GET /api/elections/current with 404 when no election exists",
+          "Restored election state on app load without persisting the admin token",
+          "Cached successful results payloads for five seconds per election while retaining on-chain mint-authority and supply checks",
+          "Invalidated cached results after successful votes and election closure",
+          "Added the optional DEMO_MODE-only already-voted verification message",
+          "Updated README API documentation and validation notes"
+        ],
+        "in_progress": [],
+        "blocked": []
+      },
+      "last_session_summary": "Session_015 completed a read-only review of the session_013 features and documented three open items: election lost on refresh, results API uncached, and generic repeat-vote messaging. It requested developer decisions before changing these.",
+      "changes_made": [
+        "Updated server.ts and src/App.tsx for current-election restoration",
+        "Added a per-election five-second successful results cache in server.ts; error responses are not cached",
+        "Added a clearer already-voted verification response only in DEMO_MODE",
+        "Documented the current-election route, close route, and results cache in README.md"
+      ],
+      "file_module_map": [
+        {
+          "file": "server.ts",
+          "purpose": "Current-election endpoint, results response cache, and optional demo duplicate-vote message",
+          "last_modified": "2026-11-28T04:45:00Z"
+        },
+        {
+          "file": "src/App.tsx",
+          "purpose": "Loads and restores the current election after page refresh",
+          "last_modified": "2026-11-28T04:45:00Z"
+        },
+        {
+          "file": "README.md",
+          "purpose": "Documents new public API behavior and results cache",
+          "last_modified": "2026-11-28T04:45:00Z"
+        },
+        {
+          "file": "Build-Context-Memory.json",
+          "purpose": "Appends session_016 implementation and validation notes",
+          "last_modified": "2026-11-28T04:45:00Z"
+        }
+      ],
+      "decisions_log": [
+        {
+          "decision": "Keep ADMIN_API_TOKEN only in component memory and restore only public election data on page load",
+          "reason": "A refresh should restore the workflow without persisting admin credentials in storage or the browser bundle.",
+          "alternatives_considered": "Persist the admin token in localStorage or sessionStorage"
+        },
+        {
+          "decision": "Cache only fully verified successful on-chain result payloads for five seconds, keyed by election ID",
+          "reason": "Reduces repeated devnet RPC reads from five-second UI polling without weakening the mint-authority and eligible-supply checks.",
+          "alternatives_considered": "Cache failures or remove on-chain verification"
+        },
+        {
+          "decision": "Show already-voted status only when DEMO_MODE is enabled",
+          "reason": "Improves demo clarity while preserving the generic response in normal mode.",
+          "alternatives_considered": "Reveal voter status in all deployment modes"
+        }
+      ],
+      "known_issues": [
+        {
+          "issue": "Full UI devnet dry run remains outstanding; the new refresh UI was build-checked, while the current endpoint and duplicate-message behavior were smoke-tested.",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "The project handoff still says to confirm that any relayer wallet and secrets previously included in a shared zip were replaced. Do not send secrets to chat.",
+          "severity": "high",
+          "status": "open"
+        }
+      ],
+      "errors_encountered": [],
+      "next_steps": [
+        "Complete the full UI devnet dry run with fake example.test emails after resetting local demo state.",
+        "Confirm privately that the relayer wallet and secrets previously shared in a zip were replaced; never paste secret values.",
+        "Record the backup demo video after the UI dry run passes."
+      ],
+      "notes": "npm run lint and npm run build passed. Isolated API tests verified GET /current (including 404), restored-election response, and demo-only already-voted messaging. A read-only devnet RPC proxy test confirmed failed result checks were not cached, successful results were reused within five seconds, and refreshed after expiry. No devnet write transactions were sent."
+    }
+  ]
+}

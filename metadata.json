@@ -1,0 +1,6 @@
+{
+  "name": "Transparent Voting on Solana",
+  "description": "A neutral platform where schools and organisations run elections with a live, publicly verifiable tally on Solana.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

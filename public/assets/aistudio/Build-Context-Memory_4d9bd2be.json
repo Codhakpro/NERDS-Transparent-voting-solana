@@ -1,0 +1,375 @@
+{
+  "project_identity": {
+    "name": "Transparent Voting on Solana (working title, final name TBD)",
+    "one_liner": "A neutral platform where schools and organisations run elections with a live, publicly verifiable tally on Solana.",
+    "origin": "Dev3pack Solana university hackathon, 27-29 Nov 2026",
+    "problem": "Disputed election results and low trust in school and association elections in Nigeria, which also exist globally.",
+    "target_users": [
+      "electoral committees",
+      "schools and universities",
+      "corporate bodies, unions, cooperatives",
+      "voters",
+      "public observers"
+    ],
+    "tech_stack": [
+      "Solana",
+      "Anchor (Rust)",
+      "React or Next.js",
+      "@solana/web3.js",
+      "Node.js or Python backend",
+      "Postgres"
+    ],
+    "network": "Solana devnet for the hackathon",
+    "business_model": "Organisation pays a base fee plus a per-eligible-voter price; contestants do not pay."
+  },
+  "sessions": [
+    {
+      "session_id": "session_001",
+      "timestamp": "2026-11-27T21:00:00Z",
+      "ai_agent": "Claude (Anthropic)",
+      "current_phase": "Planning and scoping before hackathon build",
+      "progress": {
+        "completed": [
+          "Explored problem ideas and chose verifiable voting for organisations, starting with schools",
+          "Drafted PRD.md, ARCHITECTURE.md, DEV_PLAN.md and this memory file",
+          "Listed challenges and safeguards",
+          "Outlined funding options and revenue model"
+        ],
+        "in_progress": [],
+        "blocked": [
+          "Hackathon tracks and judging criteria unknown (dashboard behind login)",
+          "Could not open individual template files in the BuildContextMemory repo (fetch rate limit); AI_Starter.md should be copied from that repo as is"
+        ]
+      },
+      "last_session_summary": "Team decided to build a Solana-based election platform for schools and corporate organisations. Design: voter list kept off-chain, verified school email plus second factor, relayer pays fees, one VoterRecord PDA per voter blocks double voting, public per-candidate tally with explorer links.",
+      "changes_made": [
+        "Created PRD.md",
+        "Created ARCHITECTURE.md",
+        "Created DEV_PLAN.md",
+        "Created Build-Context-Memory.json"
+      ],
+      "file_module_map": [
+        {
+          "file": "PRD.md",
+          "purpose": "Product scope, rules, business model, risks, open questions",
+          "last_modified": "2026-11-27T21:00:00Z"
+        },
+        {
+          "file": "ARCHITECTURE.md",
+          "purpose": "Components, on-chain accounts, flows, privacy limits, gas model",
+          "last_modified": "2026-11-27T21:00:00Z"
+        },
+        {
+          "file": "DEV_PLAN.md",
+          "purpose": "48-hour hackathon plan, demo script, pitch, judge Q&A, later phases",
+          "last_modified": "2026-11-27T21:00:00Z"
+        },
+        {
+          "file": "Build-Context-Memory.json",
+          "purpose": "Append-only project state and session log",
+          "last_modified": "2026-11-27T21:00:00Z"
+        }
+      ],
+      "decisions_log": [
+        {
+          "decision": "Build verifiable voting for organisations (schools first) instead of remittances or other ideas",
+          "reason": "Remittance space is crowded; school elections are small, closed, adoptable without national approval",
+          "alternatives_considered": "Remittances, fake-drug verification, land records, on-chain savings groups, national result verification"
+        },
+        {
+          "decision": "Tie voting eligibility to a verified school email (plus second factor); keep the mapping off-chain",
+          "reason": "Prevents double voting while keeping personal data off the public chain",
+          "alternatives_considered": "Matric number alone (guessable), NIN or BVN (sensitive), PVC (only INEC can verify)"
+        },
+        {
+          "decision": "Platform relayer pays gas; voters need no wallet",
+          "reason": "Removes crypto friction; cost per vote is tiny and built into the organisation's fee",
+          "alternatives_considered": "Voters pay their own fees"
+        },
+        {
+          "decision": "Organisation pays the platform; contestants do not",
+          "reason": "Contestants paying creates a conflict of interest and may exclude poorer candidates",
+          "alternatives_considered": "Funding from contestants"
+        },
+        {
+          "decision": "Live tally shown in demo; make it an organisation setting",
+          "reason": "Strong transparency proof, but live counts can influence late voters",
+          "alternatives_considered": "Hide results until voting closes"
+        },
+        {
+          "decision": "Hackathon scope: devnet, one election, fake or one-time-code second factor; defer ZK, multisig, accessibility, audit",
+          "reason": "About 48 hours available",
+          "alternatives_considered": "Full MVP with Merkle proofs and real verification"
+        }
+      ],
+      "known_issues": [
+        {
+          "issue": "Voter-record hash and candidate appear in the same transaction, so votes are only pseudonymous; leak of backend secret could link votes to people",
+          "severity": "high",
+          "status": "open (fix planned: anonymous credentials)"
+        },
+        {
+          "issue": "Backend is a trust point (verifies voters, co-signs votes, could link voter to vote)",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "Live counter timing can reveal votes in small elections",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "Admin controls voter list; disputes with committee; website could mislead",
+          "severity": "medium",
+          "status": "mitigations planned: lock list, publish count, signed agreement, explorer links, open source"
+        },
+        {
+          "issue": "School emails may be weak, shared, or lost; voters without devices or not on list need a fallback",
+          "severity": "medium",
+          "status": "roadmap"
+        },
+        {
+          "issue": "Immutability: need rules to cancel or re-run an election, handle ties and withdrawals",
+          "severity": "medium",
+          "status": "roadmap"
+        },
+        {
+          "issue": "Team skills (Rust/Anchor) and roles unknown",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "Hackathon tracks, rules and judging criteria not yet known",
+          "severity": "medium",
+          "status": "open"
+        }
+      ],
+      "errors_encountered": [
+        "Hackathon dashboard page returned only a loading shell (login required)",
+        "GitHub fetch rate limit when trying to open AI_Starter.md"
+      ],
+      "next_steps": [
+        "Copy AI_Starter.md and file templates from the BuildContextMemory repo into the project root",
+        "Get hackathon tracks, judging criteria and submission requirements from the dashboard",
+        "Confirm team members, roles and Rust/Anchor experience",
+        "Pick a final project name",
+        "Set up Anchor and deploy a hello-world program to devnet",
+        "Implement program instructions, then admin, voter and results pages",
+        "Record backup demo video and prepare pitch and judge Q&A"
+      ],
+      "notes": "Prototype only. Use fake test accounts, never real student data. Append a new session object after every meaningful change."
+    },
+    {
+      "session_id": "session_002",
+      "timestamp": "2026-11-27T22:30:00Z",
+      "ai_agent": "Claude (Anthropic)",
+      "current_phase": "Planning: resolving remaining issues and concluding before hackathon build",
+      "progress": {
+        "completed": [
+          "Read AI_Starter.md (uploaded by developer) and aligned with its rules",
+          "Worked through every open issue and assigned each a treatment: handled in MVP, mitigated, roadmap, or accept-and-disclose",
+          "Drew a conclusion on viability and scope"
+        ],
+        "in_progress": [
+          "Propagating resolved issues into PRD.md, ARCHITECTURE.md and DEV_PLAN.md (awaiting developer confirmation because it touches more than 3 files)"
+        ],
+        "blocked": [
+          "Hackathon tracks and judging criteria still unknown",
+          "Team roles and Rust/Anchor experience still unknown"
+        ]
+      },
+      "last_session_summary": "Team decided to build a Solana-based election platform for schools and corporate organisations. Design: voter list kept off-chain, verified school email plus second factor, relayer pays fees, one VoterRecord PDA per voter blocks double voting, public per-candidate tally with explorer links.",
+      "changes_made": [
+        "Appended session_002 to Build-Context-Memory.json (no other files changed)"
+      ],
+      "file_module_map": [
+        {
+          "file": "Build-Context-Memory.json",
+          "purpose": "Append-only project state and session log",
+          "last_modified": "2026-11-27T22:30:00Z"
+        }
+      ],
+      "decisions_log": [
+        {
+          "decision": "Add a 'cancelled' election status with a public reason; fixing mistakes means cancelling and running a new election, never editing recorded votes",
+          "reason": "On-chain records are immutable; organisations need a clear, transparent way to handle errors",
+          "alternatives_considered": "Allowing the admin to edit or delete votes"
+        },
+        {
+          "decision": "Live vs hidden-until-close tally is an organisation setting, with a minimum-voter threshold for privacy in small elections",
+          "reason": "Live counts prove transparency but can leak votes or influence late voters in small groups",
+          "alternatives_considered": "Always live; always hidden"
+        },
+        {
+          "decision": "Stretch goal: decouple eligibility from the ballot (separate transactions, ballots submitted by the relayer in shuffled batches); full fix with zero-knowledge credentials later",
+          "reason": "Reduces linkability between voter record and candidate in the MVP",
+          "alternatives_considered": "Single transaction that flips voter record and increments candidate (simplest, only pseudonymous)"
+        },
+        {
+          "decision": "Keep relayer private key and HMAC secret in environment variables, devnet keys only, never paste secrets into any AI tool, add to .gitignore",
+          "reason": "The team will use multiple AI agents and a public repo; leaked keys would drain funds or expose voter mapping",
+          "alternatives_considered": "None; mandatory hygiene"
+        },
+        {
+          "decision": "For real (non-demo) use: move the program's upgrade authority to a multisig or lock it, and publish who holds it",
+          "reason": "Whoever can upgrade the program can change the rules after trust is earned",
+          "alternatives_considered": "Single developer keeps upgrade authority"
+        },
+        {
+          "decision": "Position the product for low-stakes organisational elections only; do not claim it can replace official or national elections",
+          "reason": "Coercion, vote-buying, legal recognition and attacker strength make high-stakes use unsafe or unrecognised",
+          "alternatives_considered": "Pitching as a national election solution"
+        }
+      ],
+      "known_issues": [
+        {
+          "issue": "Votes are only pseudonymous in the MVP; backend can link voter to vote",
+          "severity": "high",
+          "status": "open"
+        },
+        {
+          "issue": "Remote voting cannot prevent coercion or vote-buying",
+          "severity": "medium",
+          "status": "open (accepted and disclosed; possible later: supervised in-person option, re-vote before close)"
+        },
+        {
+          "issue": "Fairness of the voter list depends on the organisation",
+          "severity": "medium",
+          "status": "open (partly mitigated by lock, published count, registry as source)"
+        },
+        {
+          "issue": "Data protection (NDPA): consent, minimal data, retention rules not yet defined; not legal advice",
+          "severity": "medium",
+          "status": "open (consult a lawyer before real pilot)"
+        },
+        {
+          "issue": "Solana network congestion, devnet instability, or backend downtime could block voting",
+          "severity": "medium",
+          "status": "open (retry queue, backup demo video, paper fallback for real elections)"
+        },
+        {
+          "issue": "Accessibility and no-device fallback not built",
+          "severity": "medium",
+          "status": "open (roadmap)"
+        },
+        {
+          "issue": "Hackathon tracks, rules, judging criteria unknown; team roles unknown",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "session_001 used plain strings in errors_encountered instead of the {error, context, resolution} objects defined in AI_Starter.md",
+          "severity": "low",
+          "status": "open (previous session left unchanged because the log is append-only; use the object format from now on)"
+        }
+      ],
+      "errors_encountered": [
+        {
+          "error": "session_001 errors_encountered used plain strings instead of the AI_Starter.md object format",
+          "context": "session_001 was written before AI_Starter.md was available to read",
+          "resolution": "Left unchanged (append-only rule); all later sessions use the correct object format"
+        }
+      ],
+      "next_steps": [
+        "Developer confirms whether to propagate the resolved issues into PRD.md, ARCHITECTURE.md and DEV_PLAN.md (touches 3 files plus a later session entry)",
+        "Developer shares hackathon tracks, judging criteria and submission requirements",
+        "Confirm team members, roles and Rust/Anchor experience",
+        "Pick final project name (project_identity is not to be edited by agents; developer decides)",
+        "Set up Anchor and deploy a hello-world program to devnet",
+        "Build program, then admin, voter and results pages; record backup demo video"
+      ],
+      "notes": "Resolutions above are proposals pending developer confirmation. Prototype only: use fake test accounts and devnet keys."
+    },
+    {
+      "session_id": "session_003",
+      "timestamp": "2026-11-27T23:30:00Z",
+      "ai_agent": "Claude (Anthropic)",
+      "current_phase": "Planning: path chosen for build, task breakdown written",
+      "progress": {
+        "completed": [
+          "Recorded developer answers: no judging criteria beyond Solana integration; no Rust/Anchor experience",
+          "Added issue register and conclusion to PRD.md",
+          "Added Path A vs Path B options and Path B design to ARCHITECTURE.md",
+          "Added 20-task breakdown with suggested tools and context-window rules to DEV_PLAN.md"
+        ],
+        "in_progress": [],
+        "blocked": [
+          "Developer has not yet confirmed Path B (SPL token voting) over Path A (Anchor)",
+          "Exact submission deadline and time zone unknown"
+        ]
+      },
+      "last_session_summary": "Read AI_Starter.md, assigned a treatment to every remaining issue (handled in MVP, mitigated, roadmap, or accepted and disclosed), and concluded the idea is viable for low-stakes organisational elections.",
+      "changes_made": [
+        "Appended section 10 to PRD.md",
+        "Appended section 9 to ARCHITECTURE.md",
+        "Appended section 7 to DEV_PLAN.md",
+        "Appended session_003 to Build-Context-Memory.json"
+      ],
+      "file_module_map": [
+        {
+          "file": "PRD.md",
+          "purpose": "Confirmed facts, issue register, conclusion",
+          "last_modified": "2026-11-27T23:30:00Z"
+        },
+        {
+          "file": "ARCHITECTURE.md",
+          "purpose": "Path A vs Path B, Path B design, added behaviours",
+          "last_modified": "2026-11-27T23:30:00Z"
+        },
+        {
+          "file": "DEV_PLAN.md",
+          "purpose": "Task breakdown, suggested tools, context-window rules",
+          "last_modified": "2026-11-27T23:30:00Z"
+        },
+        {
+          "file": "Build-Context-Memory.json",
+          "purpose": "Append-only project state and session log",
+          "last_modified": "2026-11-27T23:30:00Z"
+        }
+      ],
+      "decisions_log": [
+        {
+          "decision": "Recommend Path B (SPL token voting in TypeScript) as the guaranteed hackathon build; Anchor program is stretch only",
+          "reason": "No Rust/Anchor experience and about 2 days; token supply cap and revoked mint authority give an explorer-verifiable 'votes cannot exceed eligible voters' proof without Rust",
+          "alternatives_considered": "Path A: custom Anchor program from the start (higher time risk)"
+        },
+        {
+          "decision": "Use one task per chat, start each chat with the README prompt and the 5 context files, and log a session object after each task",
+          "reason": "Avoids context-window limits and lets the team switch between AI tools when credits run out",
+          "alternatives_considered": "Long single chats"
+        }
+      ],
+      "known_issues": [
+        {
+          "issue": "Path B: backend controls the authority wallet (trust point) and voter-to-candidate transfers are visible on chain (pseudonymous only)",
+          "severity": "high",
+          "status": "open (disclose in pitch; fixes on roadmap)"
+        },
+        {
+          "issue": "Path B decision awaiting developer confirmation",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "Team members, roles, final project name and exact deadline still unknown",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "Data protection (NDPA) and legal recognition need a lawyer before any real pilot",
+          "severity": "medium",
+          "status": "open"
+        }
+      ],
+      "errors_encountered": [],
+      "next_steps": [
+        "Developer confirms Path B (or chooses Path A) and gives exact submission deadline and time zone",
+        "Developer confirms team members and roles; picks final project name",
+        "Task 1: create repo, copy the 5 context files, .gitignore, .env.example",
+        "Task 2: install Node, set Solana devnet, create wallet, airdrop test SOL",
+        "Tasks 3-8: token voting scripts on devnet, then backend, frontend, safeguards, submission"
+      ],
+      "notes": "Suggested tools in DEV_PLAN.md are suggestions only. Prototype: use fake test accounts and devnet keys, never paste secrets into AI tools."
+    }
+  ]
+}
