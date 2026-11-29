@@ -1883,6 +1883,65 @@
         "Click through the practice console on a phone and in dark mode"
       ],
       "notes": "Test key format demo_ + 24 base58 chars; any other value is rejected with a simulated 401 to show how authorisation works. Nothing is sent to the backend or Solana."
+    },
+    {
+      "session_id": "session_021",
+      "timestamp": "2026-11-29T06:30:00Z",
+      "ai_agent": "Claude Code (Claude Opus 5.5)",
+      "current_phase": "Email OTP design and practice vote",
+      "progress": {
+        "completed": [
+          "Confirmed OTPs are already random (crypto.randomInt), single use, hashed, 5-minute expiry",
+          "Branded HTML code email with election name (sent a real test through Brevo, HTTP 201)",
+          "Practice vote on /vote with an in-page email preview and random browser-generated code",
+          "Browser click-through of the practice vote passed"
+        ],
+        "in_progress": [],
+        "blocked": []
+      },
+      "last_session_summary": "Session_020 added the admin practice console with a generated demo_ test key.",
+      "changes_made": [
+        "server.ts: escapeHtml() and codeEmailHtml(); sendCodeEmail now takes the election name; new subject and plain-text body (developer requested the email change)",
+        "New src/components/VoteSimulation.tsx: practice voter flow, wrong code and expiry handling, fake receipt; nothing sent anywhere",
+        "src/pages/Vote.tsx: Try a practice vote button and practice mode"
+      ],
+      "file_module_map": [
+        {
+          "file": "server.ts",
+          "purpose": "Backend; branded OTP email template",
+          "last_modified": "2026-11-29T06:30:00Z"
+        },
+        {
+          "file": "src/components/VoteSimulation.tsx",
+          "purpose": "Browser-only practice vote with email preview",
+          "last_modified": "2026-11-29T06:30:00Z"
+        },
+        {
+          "file": "src/pages/Vote.tsx",
+          "purpose": "Voter flow; entry point to the practice vote",
+          "last_modified": "2026-11-29T06:30:00Z"
+        }
+      ],
+      "decisions_log": [
+        {
+          "decision": "Keep testing available through browser-only practice flows instead of keeping DEMO_MODE on in production",
+          "reason": "Real voters get emailed codes while visitors and judges can still see how it works",
+          "alternatives_considered": "Leave DEMO_MODE=true on Render"
+        }
+      ],
+      "known_issues": [
+        {
+          "issue": "Render must be set to DEMO_MODE=false with BREVO_* values for live emails; sender is a gmail.com address so mail may land in spam",
+          "severity": "medium",
+          "status": "open"
+        }
+      ],
+      "errors_encountered": [],
+      "next_steps": [
+        "Commit and push server.ts, VoteSimulation.tsx, Vote.tsx and Build-Context-Memory.json",
+        "Set DEMO_MODE=false on Render and test with a real voter email"
+      ],
+      "notes": "Email subject: <code> is your Verivote code for <election>. HTML uses tables and inline styles for email-client compatibility; election name is HTML-escaped."
     }
   ]
 }

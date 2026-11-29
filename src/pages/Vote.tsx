@@ -3,6 +3,7 @@ import { ArrowLeft, Check, CheckCircle2, ExternalLink as ExternalIcon, Lock, Mai
 import { Alert, Button, ButtonLink, Card, Container, Feedback, Field, inputClass, Spinner, StatusPill, cx } from '../components/ui';
 import { api, formatDateTime, postJson, shortAddress } from '../lib/api';
 import { useAction, useCurrentElection, useDocumentTitle } from '../lib/hooks';
+import { VoteSimulation } from '../components/VoteSimulation';
 
 type Step = 'email' | 'code' | 'choose' | 'done';
 const stepLabels: Array<[Step, string]> = [
@@ -57,6 +58,7 @@ export default function Vote() {
   const [confirming, setConfirming] = useState(false);
   const [demoCodeShown, setDemoCodeShown] = useState(false);
   const [receipt, setReceipt] = useState<{ at: string; url: string; candidate: string } | null>(null);
+  const [practice, setPractice] = useState(false);
   const action = useAction();
 
   // If the election changes underneath the voter (e.g. it was reset), start over.
@@ -118,7 +120,9 @@ export default function Vote() {
   };
 
   let body: ReactNode;
-  if (step === 'done' && receipt) {
+  if (practice) {
+    body = <VoteSimulation onExit={() => setPractice(false)} />;
+  } else if (step === 'done' && receipt) {
     body = (
       <div className="text-center">
         <span className="mx-auto grid size-16 place-items-center rounded-full bg-mint-soft text-mint">
@@ -288,6 +292,12 @@ export default function Vote() {
         )}
       </div>
       <Card className="mt-10 p-6 sm:p-10">{body}</Card>
+      {!practice && (
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3 rounded-2xl bg-card/60 px-5 py-4 text-center text-sm ring-1 ring-line">
+          <span className="text-muted">Not on a voter list? See exactly how it works with a practice code.</span>
+          <Button variant="secondary" className="px-3 py-2 text-sm" onClick={() => setPractice(true)}>Try a practice vote</Button>
+        </div>
+      )}
       <p className="mt-6 flex items-center justify-center gap-2 text-center text-sm text-muted">
         <ShieldCheck className="size-4 text-mint" aria-hidden /> Your email is never published. The ledger only shows token accounts.
       </p>

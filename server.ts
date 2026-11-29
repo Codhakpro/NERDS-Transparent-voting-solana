@@ -331,7 +331,44 @@ function parseCsv(csv: string): string[] {
 // Sends the one-time code through Brevo's transactional email API. It never logs
 // the code or the address, and failures are not shown to the voter, so the API
 // response is identical whether or not the email is on the list.
-async function sendCodeEmail(toEmail: string, code: string): Promise<void> {
+const escapeHtml = (value: string) =>
+  value.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+// Email-client-safe layout: tables and inline styles only.
+function codeEmailHtml(code: string, electionName: string, minutes: number): string {
+  const name = escapeHtml(electionName);
+  const digits = code.split('').map((d) => `<td style="width:44px;height:56px;background:#f3f5fb;border:1px solid #dfe4f0;border-radius:10px;font-family:'Courier New',monospace;font-size:28px;font-weight:700;color:#0b1626;text-align:center">${d}</td><td style="width:6px"></td>`).join('');
+  return `<!doctype html><html><body style="margin:0;padding:0;background:#eef1f7">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">${code} is your code to vote in ${name}. It expires in ${minutes} minutes.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef1f7;padding:32px 12px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:18px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#0b1626">
+<tr><td style="background:#0b1626;padding:22px 28px">
+  <span style="font-size:20px;font-weight:700;color:#ffffff">Veri<span style="color:#7b96ff">vote</span></span>
+  <span style="display:block;font-size:12px;color:#97a3b6;margin-top:2px">Transparent Voting on Solana</span>
+</td></tr>
+<tr><td style="padding:30px 28px 8px">
+  <p style="margin:0;font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#2f5bff">Your voting code</p>
+  <h1 style="margin:8px 0 0;font-size:22px;line-height:1.3">${name}</h1>
+  <p style="margin:12px 0 0;font-size:15px;line-height:1.6;color:#4a5568">You asked to vote in this election. Enter this code on the Verivote voting page to confirm it’s you.</p>
+</td></tr>
+<tr><td align="center" style="padding:22px 28px">
+  <table role="presentation" cellpadding="0" cellspacing="0"><tr>${digits}</tr></table>
+  <p style="margin:14px 0 0;font-size:13px;color:#6b7686">Expires in <strong style="color:#0b1626">${minutes} minutes</strong> · works once</p>
+</td></tr>
+<tr><td style="padding:0 28px 26px">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f7f8fb;border-radius:12px"><tr><td style="padding:16px 18px;font-size:14px;line-height:1.6;color:#4a5568">
+    <strong style="color:#0b1626">What happens next</strong><br>
+    After you enter the code you choose a candidate. Your vote moves one token on Solana, and anyone can check the public count.
+  </td></tr></table>
+  <p style="margin:18px 0 0;font-size:13px;line-height:1.6;color:#6b7686">Never share this code. Verivote will never ask you for it by phone, chat or email. If you didn’t request it, you can ignore this message and nobody can vote for you without it.</p>
+</td></tr>
+<tr><td style="border-top:1px solid #eef1f7;padding:16px 28px;font-size:12px;line-height:1.5;color:#97a3b6">
+  Sent by Verivote because this address is on the voter list for ${name}. Devnet prototype · Built by Team NERDS
+</td></tr>
+</table></td></tr></table></body></html>`;
+}
+
+async function sendCodeEmail(toEmail: string, code: string, electionName: string): Promise<void> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), brevoTimeoutMs);
   const minutes = otpLifetimeMs / 60_000;
@@ -342,19 +379,19 @@ async function sendCodeEmail(toEmail: string, code: string): Promise<void> {
       body: JSON.stringify({
         sender: { name: brevoSenderName, email: brevoSenderEmail },
         to: [{ email: toEmail }],
-        subject: `Your Verivote code: ${code}`,
+        subject: `${code} is your Verivote code for ${electionName}`,
         textContent: [
-          `Your Verivote voting code is ${code}`,
+          `Your Verivote voting code for ${electionName}: ${code}`,
           '',
-          `It works for ${minutes} minutes and can be used once.`,
-          'If you did not request this code, you can ignore this email.',
-       ].join('\n'),
-        htmlContent: `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:24px;color:#0b1626">
-<h2 style="margin:0 0 8px">Your Verivote code</h2>
-<p style="margin:0 0 20px;color:#5a6373">Enter this code on the voting page to confirm your email.</p>
-<p style="font-size:32px;font-weight:bold;letter-spacing:8px;background:#f6f5f0;border-radius:12px;padding:16px;text-align:center;margin:0 0 20px">${code}</p>
-<p style="margin:0;color:#5a6373;font-size:14px">It works for ${minutes} minutes and can be used once. If you did not request it, ignore this email.</p>
-</div>`,
+          'Enter this code on the Verivote voting page to confirm it’s you.',
+          `It expires in ${minutes} minutes and works once.`,
+          '',
+          'Never share this code. Verivote will never ask you for it by phone, chat or email.',
+          'If you didn’t request it, ignore this message. Nobody can vote for you without it.',
+          '',
+          'Verivote · Transparent Voting on Solana · Devnet prototype · Built by Team NERDS',
+        ].join('\n'),
+        htmlContent: codeEmailHtml(code, electionName, minutes),
       }),
       signal: controller.signal,
     });
@@ -687,7 +724,7 @@ app.post(
         console.info(`[demo-otp] voter=${voterHash.slice(0, 12)} code=${demoCode}`);
       } else {
         // Not awaited, so the response time doesn't reveal whether the email is on the list.
-        void sendCodeEmail(email, demoCode);
+        void sendCodeEmail(email, demoCode, election.name);
       }
     }
     const response: { message: string; demoMode?: true; demoCode?: string } = {
