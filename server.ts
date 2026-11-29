@@ -5,7 +5,15 @@ import express, {
   type Response,
 } from 'express';
 import { getAccount, getMint } from '@solana/spl-token';
-import { Connection, PublicKey, clusterApiUrl } from '@solana/web3.js';
+import {
+  Connection,
+  Keypair,
+  PublicKey,
+  Transaction,
+  TransactionInstruction,
+  clusterApiUrl,
+  sendAndConfirmTransaction,
+} from '@solana/web3.js';
 import {
   createHash,
   createHmac,
@@ -44,6 +52,18 @@ type Election = {
   createdAt: string;
   listLockedAt?: string;
   closedAt?: string;
+  auditLog?: AuditEntry[];
+};
+
+// One public on-chain record (an SPL Memo transaction) of an election milestone.
+type AuditEvent = 'election_created' | 'registration_closed' | 'voting_closed';
+type AuditEntry = {
+  event: AuditEvent;
+  at: string;
+  status: 'pending' | 'confirmed' | 'failed';
+  memo: string;
+  signature?: string;
+  explorerUrl?: string;
 };
 
 type PersistentState = {
@@ -80,6 +100,7 @@ type ResultsResponse = {
   election: ReturnType<typeof publicElection>;
   eligibleVoterCount: number;
   totalSupply: string;
+  mintAddress: string;
   mintExplorerUrl: string;
   results: Array<{ candidate: string; votes: string; explorerUrl: string }>;
 };
@@ -90,6 +111,7 @@ type CachedResults = {
 };
 
 const app = express();
+if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1);
 const rootPath = process.cwd();
 const dataPath = path.resolve(
   process.env.BACKEND_STATE_PATH || path.join(rootPath, '.solana', 'backend-state.json')
@@ -101,6 +123,11 @@ const devnetGenesisHash = 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG';
 const adminApiToken = process.env.ADMIN_API_TOKEN || '';
 const voterHmacSecret = process.env.VOTER_HMAC_SECRET || '';
 const demoMode = process.env.DEMO_MODE === 'true';
+// Email delivery for one-time codes (used whenever DEMO_MODE is not "true").
+const brevoApiKey = process.env.BREVO_API_KEY || '';
+const brevoSenderEmail = process.env.BREVO_SENDER_EMAIL || '';
+const brevoSenderName = process.env.BREVO_SENDER_NAME || 'Verivote';
+const brevoTimeoutMs = 8_000;
 const port = Number(process.env.PORT || 3001);
 const maxCsvBytes = 1024 * 1024;
 const otpLifetimeMs = 5 * 60 * 1000;
@@ -114,6 +141,11 @@ const tsxCliPath = createRequire(import.meta.url).resolve('tsx/cli');
 const tokenScriptPath = path.join(rootPath, 'scripts', 'token-voting.ts');
 
 function assertConfiguration(): void {
+  if (!demoMode && (!brevoApiKey || !brevoSenderEmail)) {
+    throw new Error(
+      'Set BREVO_API_KEY and BREVO_SENDER_EMAIL in .env to email voting codes, or set DEMO_MODE=true for local testing only.'
+    );
+  }
   if (adminApiToken.length < 32) {
     throw new Error('Set ADMIN_API_TOKEN to a random secret of at least 32 characters in .env.');
   }
@@ -296,6 +328,45 @@ function parseCsv(csv: string): string[] {
   return hashes;
 }
 
+// Sends the one-time code through Brevo's transactional email API. It never logs
+// the code or the address, and failures are not shown to the voter, so the API
+// response is identical whether or not the email is on the list.
+async function sendCodeEmail(toEmail: string, code: string): Promise<void> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), brevoTimeoutMs);
+  const minutes = otpLifetimeMs / 60_000;
+  try {
+    const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: { 'api-key': brevoApiKey, 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({
+        sender: { name: brevoSenderName, email: brevoSenderEmail },
+        to: [{ email: toEmail }],
+        subject: `Your Verivote code: ${code}`,
+        textContent: [
+          `Your Verivote voting code is ${code}`,
+          '',
+          `It works for ${minutes} minutes and can be used once.`,
+          'If you did not request this code, you can ignore this email.',
+        ].join('
+'),
+        htmlContent: `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:24px;color:#0b1626">
+<h2 style="margin:0 0 8px">Your Verivote code</h2>
+<p style="margin:0 0 20px;color:#5a6373">Enter this code on the voting page to confirm your email.</p>
+<p style="font-size:32px;font-weight:bold;letter-spacing:8px;background:#f6f5f0;border-radius:12px;padding:16px;text-align:center;margin:0 0 20px">${code}</p>
+<p style="margin:0;color:#5a6373;font-size:14px">It works for ${minutes} minutes and can be used once. If you did not request it, ignore this email.</p>
+</div>`,
+      }),
+      signal: controller.signal,
+    });
+    if (!response.ok) console.error(`Code email delivery failed (HTTP ${response.status}).`);
+  } catch {
+    console.error('Code email delivery failed or timed out.');
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function demoCodeHash(electionId: string, voterHash: string, code: string): string {
   return hmac(`otp:${electionId}:${voterHash}:${code}`);
 }
@@ -335,6 +406,67 @@ async function connectToDevnet(): Promise<Connection> {
   return connection;
 }
 
+// ---------------------------------------------------------------------------
+// On-chain audit log (SPL Memo program).
+// Each election milestone is written to Solana devnet as a small public text
+// record signed by the relayer, so anyone can see when an election was created,
+// when its voter list was locked and when voting closed. Writing happens in the
+// background: if it fails (for example, the relayer is out of devnet SOL), the
+// election itself still works and the entry is marked "failed".
+// ---------------------------------------------------------------------------
+const memoProgramId = new PublicKey('MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr');
+let cachedRelayer: Keypair | null = null;
+
+function loadRelayer(): Keypair {
+  if (cachedRelayer) return cachedRelayer;
+  const encoded = process.env.RELAYER_SECRET_KEY || '';
+  const bytes = Buffer.from(encoded, 'base64');
+  if (bytes.length !== 64 || bytes.toString('base64') !== encoded) {
+    throw new Error('RELAYER_SECRET_KEY must be the base64-encoded 64-byte relayer key.');
+  }
+  cachedRelayer = Keypair.fromSecretKey(bytes);
+  return cachedRelayer;
+}
+
+function readMintAddress(): string | undefined {
+  try {
+    return (JSON.parse(fs.readFileSync(tokenStatePath, 'utf8')) as TokenVotingState).mintAddress;
+  } catch {
+    return undefined;
+  }
+}
+
+function recordAuditMemo(election: Election, event: AuditEvent, details: Record<string, unknown>): void {
+  const memo = `verivote:${JSON.stringify({ v: 1, event, election: election.id, ...details })}`;
+  const entry: AuditEntry = { event, at: new Date().toISOString(), status: 'pending', memo };
+  election.auditLog = [...(election.auditLog || []), entry];
+  savePersistentState();
+
+  void (async () => {
+    try {
+      const relayer = loadRelayer();
+      const connection = await connectToDevnet();
+      const transaction = new Transaction().add(
+        new TransactionInstruction({
+          programId: memoProgramId,
+          keys: [{ pubkey: relayer.publicKey, isSigner: true, isWritable: false }],
+          data: Buffer.from(memo, 'utf8'),
+        })
+      );
+      const signature = await sendAndConfirmTransaction(connection, transaction, [relayer], {
+        commitment: 'confirmed',
+      });
+      entry.status = 'confirmed';
+      entry.signature = signature;
+      entry.explorerUrl = `${explorerBaseUrl}/tx/${signature}?cluster=devnet`;
+    } catch (error) {
+      entry.status = 'failed';
+      console.error(`Audit memo ${event} failed:`, error instanceof Error ? error.message : error);
+    }
+    savePersistentState();
+  })();
+}
+
 function publicElection(election: Election) {
   return {
     id: election.id,
@@ -343,12 +475,17 @@ function publicElection(election: Election) {
     status: election.status,
     eligibleVoterCount: election.status === 'draft' ? 0 : Object.keys(election.voters).length,
     listLockedAt: election.listLockedAt,
+    closedAt: election.closedAt,
+    auditLog: (election.auditLog || []).map((entry) => ({ ...entry })),
   };
 }
 
+const allowedOrigins = (process.env.FRONTEND_ORIGIN || '').split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean);
+if (process.env.NODE_ENV !== 'production') allowedOrigins.push('http://localhost:3000', 'http://127.0.0.1:3000');
+
 app.use((req, res, next) => {
   const origin = req.get('origin');
-  if (origin === 'http://localhost:3000' || origin === 'http://127.0.0.1:3000') {
+  if (origin && allowedOrigins.includes(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
     res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
@@ -412,6 +549,12 @@ app.post(
       createdAt: new Date().toISOString(),
     };
     savePersistentState();
+    recordAuditMemo(state.election, 'election_created', {
+      name: name.slice(0, 64),
+      candidates: candidates.length,
+      candidatesSha256: createHash('sha256').update(JSON.stringify(candidates)).digest('hex'),
+      createdAt: state.election.createdAt,
+    });
     res.status(201).json(publicElection(state.election));
   }
 );
@@ -469,6 +612,11 @@ app.post(
       election.status = 'open';
       election.listLockedAt = new Date().toISOString();
       savePersistentState();
+      recordAuditMemo(election, 'registration_closed', {
+        eligibleVoters: Object.keys(election.voters).length,
+        mint: readMintAddress(),
+        lockedAt: election.listLockedAt,
+      });
       res.json(publicElection(election));
     } catch (error) {
       election.status = 'draft';
@@ -507,6 +655,7 @@ app.post(
     election.status = 'closed';
     election.closedAt = new Date().toISOString();
     savePersistentState();
+    recordAuditMemo(election, 'voting_closed', { closedAt: election.closedAt });
     resultsCache.delete(election.id);
     res.json(publicElection(election));
   }
@@ -535,10 +684,17 @@ app.post(
         expiresAt: Date.now() + otpLifetimeMs,
         attempts: 0,
       });
-      console.info(`[demo-otp] voter=${voterHash.slice(0, 12)} code=${demoCode}`);
+      if (demoMode) {
+        console.info(`[demo-otp] voter=${voterHash.slice(0, 12)} code=${demoCode}`);
+      } else {
+        // Not awaited, so the response time doesn't reveal whether the email is on the list.
+        void sendCodeEmail(email, demoCode);
+      }
     }
     const response: { message: string; demoMode?: true; demoCode?: string } = {
-      message: 'If eligible, a demo code will be available shortly.',
+      message: demoMode
+        ? 'If eligible, a demo code will be available shortly.'
+        : 'If this email is on the voter list, a code has been emailed.',
     };
     if (demoMode && demoCode) {
       response.demoMode = true;
@@ -717,6 +873,7 @@ app.get('/api/elections/:electionId/results', async (req, res) => {
     const payload: Omit<ResultsResponse, 'election'> = {
       eligibleVoterCount: tokenState.eligibleVoterCount,
       totalSupply: mint.supply.toString(),
+      mintAddress: tokenState.mintAddress,
       mintExplorerUrl: `${explorerBaseUrl}/address/${tokenState.mintAddress}?cluster=devnet`,
       results,
     };
@@ -745,9 +902,9 @@ const displayHost = demoMode ? '127.0.0.1' : 'localhost';
 const onListening = () => {
   console.log(`Voting API listening on http://${displayHost}:${port} (devnet only${demoMode ? ', DEMO MODE' : ''}).`);
 };
-const server = demoMode
+const server = demoMode && process.env.NODE_ENV !== 'production'
   ? app.listen(port, '127.0.0.1', onListening)
-  : app.listen(port, onListening);
+  : app.listen(port, '0.0.0.0', onListening);
 server.on('error', (error) => {
   console.error('Voting API failed to start:', error.message);
   process.exitCode = 1;

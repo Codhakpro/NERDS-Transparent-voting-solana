@@ -108,6 +108,9 @@ async function startBackend(): Promise<void> {
       ...process.env,
       PORT: String(port),
       BACKEND_STATE_PATH: isolatedStatePath,
+      // The test reads codes from the server log, so it always uses demo mode
+      // (and never emails its fake addresses).
+      DEMO_MODE: 'true',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,

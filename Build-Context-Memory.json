@@ -1468,6 +1468,306 @@
         "Record the backup demo video after the UI dry run passes."
       ],
       "notes": "npm run lint and npm run build passed. Isolated API tests verified GET /current (including 404), restored-election response, and demo-only already-voted messaging. A read-only devnet RPC proxy test confirmed failed result checks were not cached, successful results were reused within five seconds, and refreshed after expiry. No devnet write transactions were sent."
+    },
+    {
+      "session_id": "session_017",
+      "timestamp": "2026-11-28T23:30:00Z",
+      "ai_agent": "Claude Code (Claude Opus 5.5)",
+      "current_phase": "Frontend rebuild, Verivote branding, Memo audit log and submission polish",
+      "progress": {
+        "completed": [
+          "Rebuilt the frontend as a modular multi-page site against the existing API",
+          "Renamed the product to Verivote with subtitle Transparent Voting on Solana; Team NERDS only in footer",
+          "Added light/dark theme toggle (light default, follows system until chosen)",
+          "Added on-chain SPL Memo audit log in server.ts (approved by developer)",
+          "Results page: real-time progress ring, refresh countdown, live activity and audit timeline with Explorer links",
+          "Added Option A pricing calculator (draft prices in SOL, no payment collected)",
+          "Removed email from browser sessionStorage on the vote page; vote token stays in memory only",
+          "Polling pauses while the browser tab is hidden",
+          "README accuracy pass",
+          "Ran a full devnet flow with 4 fake voters against an isolated backend copy: 19/19 checks passed"
+        ],
+        "in_progress": [],
+        "blocked": []
+      },
+      "last_session_summary": "Session_016 added GET /api/elections/current, restored the current election on page load without persisting the admin token, cached verified results for five seconds, and added a demo-only already-voted message. A full UI devnet dry run was still outstanding.",
+      "changes_made": [
+        "Replaced the single-file src/App.tsx UI with src/lib, src/components and src/pages modules",
+        "server.ts: recordAuditMemo() writes Memo transactions in the background after create, lock and close; publicElection now includes closedAt and auditLog; results include mintAddress",
+        "Admin token is trimmed before sending; 401 errors explain the token must match ADMIN_API_TOKEN without quotes"
+      ],
+      "file_module_map": [
+        {
+          "file": "server.ts",
+          "purpose": "Added background SPL Memo audit log (election_created, registration_closed, voting_closed), auditLog and closedAt in public election data, mintAddress in results",
+          "last_modified": "2026-11-28T23:30:00Z"
+        },
+        {
+          "file": "index.html",
+          "purpose": "Verivote title/meta, theme bootstrap script, fonts",
+          "last_modified": "2026-11-28T23:30:00Z"
+        },
+        {
+          "file": "src/index.css",
+          "purpose": "Design tokens with light and dark palettes, hero glow, motion with reduced-motion fallbacks",
+          "last_modified": "2026-11-28T23:30:00Z"
+        },
+        {
+          "file": "src/App.tsx",
+          "purpose": "Route table, 404 page, hash-anchor scrolling",
+          "last_modified": "2026-11-28T23:30:00Z"
+        },
+        {
+          "file": "src/lib/api.ts",
+          "purpose": "API client, types (Election, AuditEntry, ElectionResults), formatting helpers",
+          "last_modified": "2026-11-28T23:30:00Z"
+        },
+        {
+          "file": "src/lib/hooks.ts",
+          "purpose": "Visibility-aware polling, current election, verified results, actions, page titles, theme toggle",
+          "last_modified": "2026-11-28T23:30:00Z"
+        },
+        {
+          "file": "src/lib/router.tsx",
+          "purpose": "Minimal client-side router and Link",
+          "last_modified": "2026-11-28T23:30:00Z"
+        },
+        {
+          "file": "src/components/ui.tsx",
+          "purpose": "Buttons, cards, fields, alerts, status pill, page header",
+          "last_modified": "2026-11-28T23:30:00Z"
+        },
+        {
+          "file": "src/components/Layout.tsx",
+          "purpose": "Sticky navbar with Devnet Prototype badge and theme toggle; footer with Built by Team NERDS",
+          "last_modified": "2026-11-28T23:30:00Z"
+        },
+        {
+          "file": "src/components/LedgerVisual.tsx",
+          "purpose": "Hero animation labelled Illustration only",
+          "last_modified": "2026-11-28T23:30:00Z"
+        },
+        {
+          "file": "src/components/LiveSnapshot.tsx",
+          "purpose": "Home-page live verification card using real API data",
+          "last_modified": "2026-11-28T23:30:00Z"
+        },
+        {
+          "file": "src/components/Verification.tsx",
+          "purpose": "Explorer chips, turnout ring, refresh bar, live activity, sparkline, Memo audit timeline",
+          "last_modified": "2026-11-28T23:30:00Z"
+        },
+        {
+          "file": "src/components/PricingCalculator.tsx",
+          "purpose": "Option A pricing calculator: draft per-voter SOL pricing, quote request, no payment taken",
+          "last_modified": "2026-11-28T23:30:00Z"
+        },
+        {
+          "file": "src/pages/Home.tsx",
+          "purpose": "Hero, Problem, How it works, Live verification, Why Solana, Honest limits, FAQ, CTA",
+          "last_modified": "2026-11-28T23:30:00Z"
+        },
+        {
+          "file": "src/pages/Vote.tsx",
+          "purpose": "Voter flow with memory-only state, review step, demo-mode label, receipt",
+          "last_modified": "2026-11-28T23:30:00Z"
+        },
+        {
+          "file": "src/pages/Results.tsx",
+          "purpose": "Real-time dashboard with progress ring, activity feed, integrity checks, audit log",
+          "last_modified": "2026-11-28T23:30:00Z"
+        },
+        {
+          "file": "src/pages/HowItWorks.tsx",
+          "purpose": "Lifecycle, guarantees and limits, verification guide",
+          "last_modified": "2026-11-28T23:30:00Z"
+        },
+        {
+          "file": "src/pages/Organizations.tsx",
+          "purpose": "Organiser pitch, pricing section, contact",
+          "last_modified": "2026-11-28T23:30:00Z"
+        },
+        {
+          "file": "src/pages/Admin.tsx",
+          "purpose": "Organiser console: create, upload, lock, close, audit log",
+          "last_modified": "2026-11-28T23:30:00Z"
+        },
+        {
+          "file": "README.md",
+          "purpose": "Verivote rename, How Verivote uses Solana, website pages, accurate API table, run steps, honest limits",
+          "last_modified": "2026-11-28T23:30:00Z"
+        },
+        {
+          "file": "Build-Context-Memory.json",
+          "purpose": "Appended session_017",
+          "last_modified": "2026-11-28T23:30:00Z"
+        }
+      ],
+      "decisions_log": [
+        {
+          "decision": "Keep the light design as default and add a dark theme toggle",
+          "reason": "Developer preferred the existing light design but asked for a dark option",
+          "alternatives_considered": "Switch the whole site to a dark glassmorphic design"
+        },
+        {
+          "decision": "Write Memo records in the background and never block create, lock or close on them",
+          "reason": "A failed Memo (e.g. empty relayer) must not break an election during a live demo",
+          "alternatives_considered": "Await the Memo inside each request"
+        },
+        {
+          "decision": "Pricing Option A: calculator and quote request only",
+          "reason": "No backend or wallet changes needed for the hackathon; developer preferred it",
+          "alternatives_considered": "Solana Pay link with backend payment verification"
+        },
+        {
+          "decision": "Draft pricing: free up to 25 voters, then 0.05 SOL setup + 0.003 SOL per voter (0.0025 above 1,000)",
+          "reason": "Covers the ~0.00204 SOL rent per token account plus fees with a margin",
+          "alternatives_considered": "Flat tiers"
+        },
+        {
+          "decision": "Run the fake-voter flow against a scratch copy of the backend with its own .solana state",
+          "reason": "Avoid deleting the developer's existing local election state",
+          "alternatives_considered": "npm run reset:demo followed by npm run test:e2e"
+        }
+      ],
+      "known_issues": [
+        {
+          "issue": "Outside DEMO_MODE codes are only printed to the backend console; Brevo keys exist in .env but server.ts does not send email",
+          "severity": "high",
+          "status": "open"
+        },
+        {
+          "issue": "Backend CORS only allows http://localhost:3000 and http://127.0.0.1:3000, so a deployed frontend cannot reach it",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "Duplicate leftover files: src/App (2).tsx, scripts/e2e-test (2).ts, scripts/reset-demo (2).ts, and root-level App.tsx, index.css, e2e-test.ts, reset-demo.ts, new.zip",
+          "severity": "low",
+          "status": "open"
+        },
+        {
+          "issue": "Audit entries are left as pending if the backend stops before a Memo confirms; they are not retried",
+          "severity": "low",
+          "status": "open"
+        },
+        {
+          "issue": "Contact email in src/pages/Organizations.tsx is the placeholder hello@example.com",
+          "severity": "low",
+          "status": "open"
+        },
+        {
+          "issue": "Pricing figures are drafts and no payment is collected",
+          "severity": "low",
+          "status": "open"
+        },
+        {
+          "issue": "The new UI has been type-checked and built but not yet clicked through in a browser, including dark mode and phone widths",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "Carried over: confirm privately that the relayer wallet and secrets previously included in a shared zip were replaced. Do not send secrets to chat.",
+          "severity": "high",
+          "status": "open"
+        }
+      ],
+      "errors_encountered": [],
+      "next_steps": [
+        "Restart npm run backend so it loads the Memo audit log changes, then click through every page in light and dark mode and at phone width",
+        "Replace the placeholder contact email and confirm the draft pricing",
+        "Decide whether to delete the duplicate leftover files",
+        "Run a UI rehearsal with fake example.test voters (reset:demo first) and record the backup demo video",
+        "Confirm privately that the relayer wallet and secrets previously shared in a zip were replaced"
+      ],
+      "notes": "Fake-voter flow (4 voters, 3 candidates) on devnet: lock 64s, votes about 8-9s each, wrong code rejected, repeat vote and post-close vote blocked, results Ada=2 Grace=1 Linus=0 with supply 4, all three Memo records confirmed. Test mint 4QdEskbFmBabx3YbG95fFfFyraKu3pn577Fpzmjxhncw."
+    },
+    {
+      "session_id": "session_018",
+      "timestamp": "2026-11-29T00:30:00Z",
+      "ai_agent": "Claude Code (Claude Opus 5.5)",
+      "current_phase": "Email delivery for voter codes and organiser access planning",
+      "progress": {
+        "completed": [
+          "Wired Brevo transactional email for voter codes",
+          "Set real contact email",
+          "Proposed an organiser sign-in design (awaiting developer decision)"
+        ],
+        "in_progress": [],
+        "blocked": []
+      },
+      "last_session_summary": "Session_017 rebuilt the frontend as Verivote with a dark theme toggle, real-time results page, pricing calculator and Memo audit log; a 4-voter devnet flow passed 19/19 checks.",
+      "changes_made": [
+        "Codes are emailed via Brevo outside demo mode; the server never logs the code or address and the API response is identical whether or not the email is listed"
+      ],
+      "file_module_map": [
+        {
+          "file": "server.ts",
+          "purpose": "Brevo email delivery for one-time codes when DEMO_MODE is not true; startup check for BREVO_API_KEY and BREVO_SENDER_EMAIL; demo-otp console line only in demo mode",
+          "last_modified": "2026-11-29T00:30:00Z"
+        },
+        {
+          "file": "scripts/e2e-test.ts",
+          "purpose": "Forces DEMO_MODE=true for its own backend so it never emails fake addresses",
+          "last_modified": "2026-11-29T00:30:00Z"
+        },
+        {
+          "file": "src/pages/Vote.tsx",
+          "purpose": "Wording now says the code is emailed",
+          "last_modified": "2026-11-29T00:30:00Z"
+        },
+        {
+          "file": "src/pages/Organizations.tsx",
+          "purpose": "Contact email set to codhakpro@gmail.com",
+          "last_modified": "2026-11-29T00:30:00Z"
+        },
+        {
+          "file": ".env.example",
+          "purpose": "Added BREVO_API_KEY, BREVO_SENDER_EMAIL, BREVO_SENDER_NAME",
+          "last_modified": "2026-11-29T00:30:00Z"
+        },
+        {
+          "file": "README.md",
+          "purpose": "Documented Brevo settings and email behaviour",
+          "last_modified": "2026-11-29T00:30:00Z"
+        },
+        {
+          "file": "Build-Context-Memory.json",
+          "purpose": "Appended session_018",
+          "last_modified": "2026-11-29T00:30:00Z"
+        }
+      ],
+      "decisions_log": [
+        {
+          "decision": "Send code emails without awaiting them",
+          "reason": "Response timing must not reveal whether an email is on the voter list",
+          "alternatives_considered": "Await delivery and report failures to the voter"
+        }
+      ],
+      "known_issues": [
+        {
+          "issue": "The Brevo key in .env is restricted: read-only checks (account, senders) return 403 permission_denied, so sending could not be verified without a real test email",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": ".env currently has DEMO_MODE=true, so codes are still shown on screen until it is set to false and the backend restarted",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "Organisers still need the shared ADMIN_API_TOKEN; no per-organisation sign-in exists yet",
+          "severity": "high",
+          "status": "open"
+        }
+      ],
+      "errors_encountered": [],
+      "next_steps": [
+        "Developer to send one test code to their own inbox with DEMO_MODE=false to confirm Brevo delivery",
+        "Developer to choose an organiser access design before any multi-organisation backend work",
+        "Click through the new UI in a browser, then rehearse and record the demo"
+      ],
+      "notes": ""
     }
   ]
 }
