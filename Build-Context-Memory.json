@@ -1768,6 +1768,121 @@
         "Click through the new UI in a browser, then rehearse and record the demo"
       ],
       "notes": ""
+    },
+    {
+      "session_id": "session_019",
+      "timestamp": "2026-11-29T04:00:00Z",
+      "ai_agent": "Claude Code (Claude Opus 5.5)",
+      "current_phase": "Deployment debugging (Vercel frontend + Render backend)",
+      "progress": {
+        "completed": [
+          "Diagnosed the deployed site loading then going blank",
+          "Hardened the API client against non-JSON replies and a VITE_API_URL without https://",
+          "Developer corrected VITE_API_URL in Vercel; site confirmed working"
+        ],
+        "in_progress": [],
+        "blocked": []
+      },
+      "last_session_summary": "Session_018 added Brevo email delivery for voting codes outside demo mode, set the contact email, and proposed organiser sign-in.",
+      "changes_made": [
+        "src/lib/api.ts: a 2xx reply that is not JSON now throws ApiError(status 0) so pages show the offline state instead of crashing",
+        "src/lib/api.ts: API_URL trims trailing slashes and adds https:// when VITE_API_URL has no scheme"
+      ],
+      "file_module_map": [
+        {
+          "file": "src/lib/api.ts",
+          "purpose": "API client: base URL normalisation and non-JSON reply handling",
+          "last_modified": "2026-11-29T04:00:00Z"
+        }
+      ],
+      "decisions_log": [
+        {
+          "decision": "Fix the blank screen in the frontend API client only",
+          "reason": "Root cause was configuration; the client should fail safely without backend changes",
+          "alternatives_considered": "Change vercel.json rewrites to exclude /api"
+        }
+      ],
+      "known_issues": [
+        {
+          "issue": "StatusPill (src/components/ui.tsx) crashes on an unknown status, and there is no React error boundary, so any unexpected data blanks the whole site",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "Render backend reports demoMode true: codes are shown on screen and not emailed",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "now.zip in the project folder contains .git and .solana state (no .env); do not share it",
+          "severity": "low",
+          "status": "open"
+        }
+      ],
+      "errors_encountered": [
+        {
+          "error": "Deployed site rendered then went blank: Uncaught TypeError: Cannot read properties of undefined (reading 'cls')",
+          "cause": "VITE_API_URL in Vercel lacked https://, so API calls hit the Vercel site; the SPA rewrite returned index.html with 200, which api() returned as {} and StatusPill crashed on the missing status",
+          "fix": "Developer set VITE_API_URL to https://...onrender.com/api; api.ts hardened"
+        }
+      ],
+      "next_steps": [
+        "Optionally add a safe StatusPill fallback and a React error boundary",
+        "Set DEMO_MODE=false on Render with BREVO_* values for real email delivery",
+        "Lock the demo election shortly before presenting (Render free disk is not persistent)"
+      ],
+      "notes": "Root cause chain: env var without scheme -> relative fetch -> vercel.json rewrite to index.html -> JSON parse failure swallowed -> {} treated as Election -> statusMeta[undefined].cls -> unmount of whole tree."
+    },
+    {
+      "session_id": "session_020",
+      "timestamp": "2026-11-29T05:00:00Z",
+      "ai_agent": "Claude Code (Claude Opus 5.5)",
+      "current_phase": "Admin practice console (test key simulation)",
+      "progress": {
+        "completed": [
+          "Added a Generate test key button on /admin that opens a browser-only practice console",
+          "Click-through test in headless Chrome: 13/13 checks passed"
+        ],
+        "in_progress": [],
+        "blocked": []
+      },
+      "last_session_summary": "Session_019 fixed the deployed blank screen (VITE_API_URL missing https://) and hardened the API client.",
+      "changes_made": [
+        "New src/components/AdminSimulation.tsx: simulated create, CSV upload, lock steps, practice voting, close, simulated audit log; fake addresses labelled fake; state in memory only",
+        "src/pages/Admin.tsx: Generate test key button under the token field; renders the practice console when a test key exists"
+      ],
+      "file_module_map": [
+        {
+          "file": "src/components/AdminSimulation.tsx",
+          "purpose": "Browser-only organiser practice console with generated demo_ test key",
+          "last_modified": "2026-11-29T05:00:00Z"
+        },
+        {
+          "file": "src/pages/Admin.tsx",
+          "purpose": "Organiser console; entry point to the practice console",
+          "last_modified": "2026-11-29T05:00:00Z"
+        }
+      ],
+      "decisions_log": [
+        {
+          "decision": "Simulation in the browser instead of a real devnet sandbox key",
+          "reason": "No backend change, real ADMIN_API_TOKEN stays secret, live election and relayer SOL cannot be affected; developer chose the recommended option",
+          "alternatives_considered": "Backend-issued temporary sandbox keys controlling small devnet elections"
+        }
+      ],
+      "known_issues": [
+        {
+          "issue": "README website table does not yet mention the practice console on /admin",
+          "severity": "low",
+          "status": "open"
+        }
+      ],
+      "errors_encountered": [],
+      "next_steps": [
+        "Commit src/components/AdminSimulation.tsx, src/pages/Admin.tsx and Build-Context-Memory.json, then redeploy",
+        "Click through the practice console on a phone and in dark mode"
+      ],
+      "notes": "Test key format demo_ + 24 base58 chars; any other value is rejected with a simulated 401 to show how authorisation works. Nothing is sent to the backend or Solana."
     }
   ]
 }

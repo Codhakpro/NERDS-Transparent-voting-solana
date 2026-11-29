@@ -2,6 +2,7 @@ import { useState, type ChangeEvent, type FormEvent, type ReactNode } from 'reac
 import { Check, Copy, ExternalLink as ExternalIcon, KeyRound, Lock, Plus, StopCircle, Trash2, Upload } from 'lucide-react';
 import { Alert, Button, ButtonLink, Card, Container, Feedback, Field, inputClass, Spinner, StatusPill, cx } from '../components/ui';
 import { AuditTimeline } from '../components/Verification';
+import { AdminSimulation, generateTestKey } from '../components/AdminSimulation';
 import { adminPost, api, formatDateTime, postJson, type Election } from '../lib/api';
 import { useAction, useCurrentElection, useDocumentTitle, useResults } from '../lib/hooks';
 
@@ -60,6 +61,7 @@ export default function Admin() {
   const [confirmLock, setConfirmLock] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [testKey, setTestKey] = useState('');
   const create = useAction();
   const upload = useAction();
   const lock = useAction();
@@ -137,6 +139,18 @@ export default function Admin() {
   const cast = results?.results.reduce((s, r) => s + Number(r.votes), 0) ?? 0;
   const emailCount = countEmails(csv);
 
+  if (testKey) {
+    return (
+      <Container className="max-w-4xl py-12 sm:py-16">
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-amber">Practice console</p>
+        <h1 className="mt-2 text-4xl font-bold">Try the organiser flow</h1>
+        <div className="mt-8">
+          <AdminSimulation initialKey={testKey} onExit={() => setTestKey('')} />
+        </div>
+      </Container>
+    );
+  }
+
   return (
     <Container className="max-w-4xl py-12 sm:py-16">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -161,6 +175,12 @@ export default function Admin() {
               <Field label="Admin access token" hint="Kept in this page’s memory only. It is never saved, and you’ll need to enter it again after a reload.">
                 <input className={inputClass} type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" spellCheck={false} placeholder="Paste your access token" />
               </Field>
+              <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-paper p-4">
+                <p className="flex-1 text-sm text-muted">No access token? Generate a test key and try the whole flow in a practice console. Nothing is sent to Solana.</p>
+                <Button variant="secondary" className="px-3 py-2 text-sm" onClick={() => setTestKey(generateTestKey())}>
+                  <KeyRound className="size-4" aria-hidden /> Generate test key
+                </Button>
+              </div>
             </div>
           </div>
         </Card>

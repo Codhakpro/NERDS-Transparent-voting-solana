@@ -1,5 +1,11 @@
-export const API_URL: string =
-  (import.meta.env?.VITE_API_URL as string | undefined) || 'http://localhost:3001/api';
+const configuredApiUrl = ((import.meta.env?.VITE_API_URL as string | undefined) || '').trim().replace(/\/+$/, '');
+// A value like "my-api.onrender.com/api" (no https://) would be treated as a path on
+// this website, so add the scheme when it is missing.
+export const API_URL: string = !configuredApiUrl
+  ? 'http://localhost:3001/api'
+  : /^https?:\/\//i.test(configuredApiUrl) || configuredApiUrl.startsWith('/')
+    ? configuredApiUrl
+    : `https://${configuredApiUrl}`;
 
 export type ElectionStatus = 'draft' | 'locking' | 'open' | 'closed';
 
@@ -51,10 +57,17 @@ export async function api<T>(route: string, init?: RequestInit): Promise<T> {
     throw new ApiError('We could not reach the voting service. Check your connection and try again.', 0);
   }
   let data: unknown = {};
+  let parsed = true;
   try {
     data = await response.json();
   } catch {
-    /* empty body */
+    parsed = false;
+  }
+  // A 2xx answer that isn't JSON means VITE_API_URL points at something other than
+  // the Verivote backend (for example the website itself, which answers every path
+  // with index.html). Treat it as "service unreachable" instead of crashing the page.
+  if (response.ok && !parsed && response.status !== 204) {
+    throw new ApiError('We could not reach the voting service. Check your connection and try again.', 0);
   }
   if (!response.ok) {
     const message =
