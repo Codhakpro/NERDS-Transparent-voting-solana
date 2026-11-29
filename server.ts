@@ -348,8 +348,7 @@ async function sendCodeEmail(toEmail: string, code: string): Promise<void> {
           '',
           `It works for ${minutes} minutes and can be used once.`,
           'If you did not request this code, you can ignore this email.',
-        ].join('
-'),
+        ].join(''),
         htmlContent: `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:24px;color:#0b1626">
 <h2 style="margin:0 0 8px">Your Verivote code</h2>
 <p style="margin:0 0 20px;color:#5a6373">Enter this code on the voting page to confirm your email.</p>
